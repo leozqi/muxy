@@ -10,3 +10,6 @@ steps:
   - name: Build Muxy CLI and server
     command: |
       nix build --no-write-lock-file --print-build-logs .#muxy-server
+  - name: Build Muxy Linux desktop
+    command: |
+      nix build --no-write-lock-file --print-build-logs .#muxy-desktop
