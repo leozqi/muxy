@@ -22,8 +22,6 @@ pub(crate) enum Command {
     Stdio(Start),
     Open(PathBuf),
     Browser(Box<crate::browser::Invocation>),
-    Extension(Box<crate::extension::Invocation>),
-    ExtensionDev(crate::extension::dev::Dev),
     Config(crate::config::Invocation),
     InstallSkills(Vec<PathBuf>),
     Status(String),
@@ -60,8 +58,6 @@ pub(crate) fn parse(arguments: &[OsString]) -> io::Result<(Option<SshTarget>, Co
                     | Command::Stdio(_)
                     | Command::Open(_)
                     | Command::Browser(_)
-                    | Command::Extension(_)
-                    | Command::ExtensionDev(_)
                     | Command::Config(_)
                     | Command::InstallSkills(_)
                     | Command::Status(_),
@@ -145,7 +141,6 @@ fn command(arguments: &[OsString]) -> io::Result<Command> {
             install_skills(rest).map(Command::InstallSkills)
         }
         [command, rest @ ..] if command == "browser" => crate::browser::parse(rest),
-        [command, rest @ ..] if command == "extension" => crate::extension::parse(rest),
         [command, rest @ ..] if command == "config" => crate::config::parse(rest),
         [command, rest @ ..] if command == "status" && asks_help(rest) => {
             Ok(Command::Usage(help::STATUS))

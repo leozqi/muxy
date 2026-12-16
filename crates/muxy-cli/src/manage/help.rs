@@ -32,7 +32,6 @@ Server and automation:
 
 Desktop app:
   browser         Open and automate browser tabs
-  extension       Load, inspect, reload and publish extensions
   config          Read or change this computer's app settings
 
 Utilities:
@@ -139,44 +138,6 @@ wait-for-navigation; maximum 60000).
 MUXY_CLI_TIMEOUT sets how many seconds the app has to answer (default 10).
 Piped list columns: tab-id, title, url, profile, active (tab-separated).
 Terminals show a table. Run muxy help browser <command> for specific usage.";
-pub(crate) const EXTENSION: &str = "Manage extensions in the local desktop app.
-
-Usage: muxy extension <command>
-
-Commands:
-  list [--json]                     Extensions, their state and folders
-  status <name> [--json]            One extension, its load errors and recent log
-  logs <name> [--lines N]           Recent log lines (default 100)
-  load <folder>                     Load an unpacked folder; it starts disabled
-  enable <name>                     Turn an extension on
-  disable <name>                    Turn an extension off
-  reload <name>                     Restart one extension from its folder
-  unload <name>                     Forget an unpacked folder and keep its files
-  validate <name|folder> [--json]   Check what publishing needs
-  publish <name> [--json]           Open a pull request to the extension store
-
-Developing and testing:
-  dev <folder> [--once]             Load, enable, then build and reload on change
-  pages <name> [--json]             The extension's open pages and their IDs
-  open <name> panel:<id>|tab:<type>|modal:<entry> [--data JSON]
-                                    Open a page, wait for it, print its ID
-  run <name> <command>              Run one of its commands
-  emit <name> <event> [json]        Send it an event its manifest lists
-  page <action> <page-id> [...]     Drive a page with the browser actions:
-                                    read, screenshot [--out FILE], eval,
-                                    click, type, fill, press, snapshot, wait,
-                                    find, get-text and the rest
-
-Extension commands talk to the Muxy desktop app on this computer, not to the
-server, so they don't take --host. They start the app if it isn't running.
-Publish asks for approval in the app and needs the GitHub CLI, signed in.
-Use -- before a name or folder that starts with a dash.
-MUXY_CLI_TIMEOUT sets how many seconds the app has to answer (default 10).
-Load, reload, enable, disable, unload, validate and open get 30 more, and
-publish 15 minutes more.
-Piped list columns: name, version, state, source, folder (tab-separated).
-Pages columns: page-id, kind, id, instance, loaded, visible, title.
-Terminals show a table. Run muxy help extension <command> for specific usage.";
 pub(crate) const CONFIG: &str = "Read and change this computer's desktop app settings.
 
 Usage: muxy config <command>
@@ -384,7 +345,6 @@ pub(crate) fn topic(group: &str) -> Option<&'static str> {
         "mobile" => MOBILE,
         "install-skills" => INSTALL_SKILLS,
         "browser" => BROWSER,
-        "extension" => EXTENSION,
         "status" => STATUS,
         _ => return None,
     })
