@@ -1,0 +1,12 @@
+when:
+  - event: [push, pull_request]
+    branch: main
+  - event: manual
+
+engine: microvm
+image: nixos
+
+steps:
+  - name: Build Muxy CLI and server
+    command: |
+      nix build --no-write-lock-file --print-build-logs .#muxy-server
