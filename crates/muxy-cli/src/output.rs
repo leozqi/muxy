@@ -150,7 +150,8 @@ fn escape(text: &str) -> String {
     escape_except(text, &[])
 }
 
-pub(crate) fn terminal_text(text: &str) -> String {
+#[cfg(test)]
+fn terminal_text(text: &str) -> String {
     escape_except(text, &['\n', '\t'])
 }
 

@@ -148,13 +148,7 @@ impl Worker {
             Action::Input(input) => input.length(),
             _ => 0,
         };
-        self.queued_bytes
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
-                count
-                    .checked_add(bytes)
-                    .filter(|count| *count <= 16 * muxy_protocol::MAX_INPUT)
-            })
-            .map_err(|_| "Input buffer is full; wait before sending more text")?;
+        reserve_input_bytes(&self.queued_bytes, bytes)?;
         if ordered {
             self.ordered.fetch_add(1, Ordering::AcqRel);
         }
@@ -183,6 +177,23 @@ impl Worker {
             return self.send(Action::Input(input));
         }
         send_input(&self.shared, &self.input, input)
+    }
+}
+
+fn reserve_input_bytes(
+    queued: &AtomicUsize,
+    bytes: usize,
+) -> std::result::Result<(), &'static str> {
+    let mut count = queued.load(Ordering::Acquire);
+    loop {
+        let next = count
+            .checked_add(bytes)
+            .filter(|count| *count <= 16 * muxy_protocol::MAX_INPUT)
+            .ok_or("Input buffer is full; wait before sending more text")?;
+        match queued.compare_exchange_weak(count, next, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => return Ok(()),
+            Err(actual) => count = actual,
+        }
     }
 }
 

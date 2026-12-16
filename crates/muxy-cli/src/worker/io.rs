@@ -363,13 +363,7 @@ impl InputWriter {
 
     pub(crate) fn send(&self, client: Client, channel: ChannelId, bytes: Vec<u8>) -> Result {
         let length = bytes.len();
-        self.queued
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |count| {
-                count
-                    .checked_add(length)
-                    .filter(|count| *count <= 16 * muxy_protocol::MAX_INPUT)
-            })
-            .map_err(|_| "Input buffer is full; wait before sending more text")?;
+        super::reserve_input_bytes(&self.queued, length)?;
         if self
             .sender
             .as_ref()
