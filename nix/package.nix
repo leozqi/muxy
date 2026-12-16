@@ -1,4 +1,4 @@
-{ lib, rustPlatform, pkg-config, zig_0_17, ghostty, src }:
+{ lib, rustPlatform, pkg-config, gitMinimal, zig_0_17, ghostty, src }:
 
 rustPlatform.buildRustPackage {
   pname = "muxy-server";
@@ -11,7 +11,7 @@ rustPlatform.buildRustPackage {
   doCheck = true;
   cargoCheckType = "debug";
   cargoTestFlags = [ "-p" "muxy-server" "-p" "muxy-cli" ];
-  nativeBuildInputs = [ pkg-config zig_0_17 ];
+  nativeBuildInputs = [ pkg-config gitMinimal zig_0_17 ];
   # Cargo invokes Zig from the Ghostty source directory.
   dontUseZigConfigure = true;
   dontUseZigBuild = true;
