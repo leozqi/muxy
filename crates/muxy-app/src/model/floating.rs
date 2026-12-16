@@ -15,12 +15,33 @@ pub(crate) struct Floating {
 }
 
 impl AppModel {
-    pub(crate) fn floating_scale(&self, id: &PanelId) -> f32 {
-        if self.webviews.panels.contains_key(id) {
-            1.0
-        } else {
-            self.metrics.multiplier()
+    pub(crate) fn place_panel(
+        &mut self,
+        placement: muxy_ui::panel::PanelPlacement,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(displacement) = self.panels.place(placement) {
+            match displacement.displaced.id.as_str() {
+                crate::views::composer::PANEL => self.dismiss_composer(false, cx),
+                super::agents_panel::PANEL => {
+                    self.agents_panel.drag = None;
+                    self.agents_panel.resize.end();
+                    self.appearance.agents_panel_visible = false;
+                    self.save_appearance(cx);
+                }
+                super::agent_sessions::PANEL => {
+                    self.appearance.agent_sessions_visible = false;
+                    self.sync_agent_sessions(cx);
+                    self.save_appearance(cx);
+                }
+                _ => {}
+            }
         }
+        cx.notify();
+    }
+
+    pub(crate) fn floating_scale(&self, _id: &PanelId) -> f32 {
+        self.metrics.multiplier()
     }
 
     pub(crate) fn floating_area_for(&self, id: &PanelId, window: &Window) -> Size<f32> {
@@ -51,7 +72,6 @@ impl AppModel {
         if self.agent_sessions_detached_shown() {
             members.push(PanelId::new(super::agent_sessions::PANEL));
         }
-        members.extend(self.detached_webview_panels());
         members.extend(
             self.shown_floats()
                 .into_iter()
@@ -120,7 +140,7 @@ impl AppModel {
                 super::tab_windows::floating::float_limits(),
             ));
         }
-        self.detached_webview_geometry(id, window)
+        None
     }
 
     fn set_floating_frame(&mut self, id: &PanelId, frame: FloatingFrame) {
@@ -132,7 +152,6 @@ impl AppModel {
             self.set_float_frame(float, frame);
             return;
         }
-        self.set_detached_webview_frame(id, frame);
     }
 
     pub(crate) fn begin_floating_drag(
@@ -189,8 +208,6 @@ impl AppModel {
             }
         } else if super::tab_windows::floating::panel_float(&id).is_some() {
             self.save(cx);
-        } else {
-            self.save_detached_webview_frame(&id, cx);
         }
         cx.notify();
     }

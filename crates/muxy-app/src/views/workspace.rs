@@ -96,8 +96,6 @@ actions!(
         BrowserCopyUrl,
         BrowserInspect,
         BrowserOpenExternally,
-        CreateExtension,
-        ManageExtensions,
         ShowTip,
         SwitchProject,
         SwitchWorkspace,
@@ -283,14 +281,6 @@ impl AppModel {
             settings.root.read(cx).focus(window, cx);
             return;
         }
-        if let Some(surface) = self
-            .active_pane()
-            .and_then(|id| self.webviews.panes.get(&id))
-        {
-            surface.view.read(cx).focus.focus(window);
-            surface.view.read(cx).native.focus();
-            return;
-        }
         if let Some(pane) = self.active_pane().and_then(|id| self.grids.get(&id)) {
             pane.focus(window, cx);
         } else {
@@ -307,11 +297,6 @@ pub(crate) fn action_handlers(cx: &mut Context<AppModel>) -> gpui::Div {
                 model.update_shortcut_hints(event.modifiers, cx);
             }),
         )
-        .on_action(cx.listener(
-            |model, action: &crate::model::extensions::RunCommand, window, cx| {
-                model.run_extension_command(&action.owner, &action.command, window, cx);
-            },
-        ))
         .on_action(cx.listener(
             |model, action: &crate::model::commands::RunCustomCommand, _, cx| {
                 model.run_custom_command(&action.id, cx);
@@ -438,7 +423,7 @@ impl AppModel {
         self.move_drag
             .zones
             .clear(here, super::move_drag::Owner::Strip);
-        if self.sidebar_panel_width() <= 0.0 || self.extension_sidebar_active() {
+        if self.sidebar_panel_width() <= 0.0 {
             self.move_drag
                 .zones
                 .clear(here, super::move_drag::Owner::Sidebar);
@@ -493,11 +478,9 @@ impl AppModel {
             tab_strip::tab_strip(self, sidebar_width, window, (actions, actions_width), cx)
         };
         let content = super::splits::render(self, window, cx).unwrap_or_else(|| empty(self, cx));
-        let content = self.webview_panel_content(content, window, cx);
         let content = super::agents_panel::right_panel_content(content, self, window, cx);
         let content = super::agent_sessions::panel_content(content, self, window, cx);
         let content = self.composer_content(content, window, cx);
-        let content = super::rail::content(content, self, cx);
         let workspace = action_handlers(cx)
             .capture_any_mouse_down(cx.listener(|model, _, _, cx| {
                 model.enter_main_unless_overlay(cx);

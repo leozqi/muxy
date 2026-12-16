@@ -1,7 +1,7 @@
 use gpui::Context;
 use muxy_app_core::{
     Direction, PaneId, Project, ProjectStatus, Tab,
-    opener::{FileHandler, FileResolution, OpenContext, OpenRequest, Target, resolve_file},
+    opener::{OpenContext, OpenRequest, Target},
 };
 
 use muxy_ui::tr;
@@ -43,138 +43,7 @@ impl AppModel {
             self.open_url_in_browser(url.clone(), cx);
             return;
         }
-        let request = OpenRequest { target, context };
-        let Target::File(file) = &request.target else {
-            self.open_system_link(request, cx);
-            return;
-        };
-        let remote = (!request.context.server.is_local())
-            .then(|| self.remote_files(request.context.server, cx).ok())
-            .flatten();
-        let (file, context) = (file.clone(), request.context.clone());
-        let result = crate::opener::submit(move || {
-            if context.server.is_local() {
-                crate::opener::project_file(&file.path, &context.project_directory)
-            } else {
-                remote.and_then(|files| {
-                    files.project_file(context.project, &file.path, &context.project_directory)
-                })
-            }
-        });
-        let result = match result {
-            Ok(result) => result,
-            Err(error) => {
-                self.fail(
-                    tr!("Could not open link: %@", error.to_string()).to_string(),
-                    cx,
-                );
-                return;
-            }
-        };
-        cx.spawn(async move |model, cx| {
-            if let Ok(relative) = result.recv().await {
-                let _ = model.update(cx, |model, cx| {
-                    model.route_terminal_file(request, relative, cx);
-                });
-            }
-        })
-        .detach();
-    }
-
-    pub(crate) fn route_terminal_file(
-        &mut self,
-        request: OpenRequest,
-        relative: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.file_request_valid(&request) {
-            return;
-        }
-        let Some(relative) = relative else {
-            self.open_system_link(request, cx);
-            return;
-        };
-        let handlers = self.extension_file_openers();
-        match resolve_file(&relative, &handlers, &self.settings.openers) {
-            FileResolution::System => self.open_system_link(request, cx),
-            FileResolution::Handler(id) => self.open_file_with(&request, &relative, &id, cx),
-            FileResolution::Choose(ids) => {
-                let handlers = handlers
-                    .into_iter()
-                    .filter(|handler| ids.contains(&handler.id))
-                    .collect();
-                self.open_file_chooser(request, relative, handlers, cx);
-            }
-        }
-    }
-
-    pub(crate) fn file_request_valid(&self, request: &OpenRequest) -> bool {
-        self.state
-            .pane_project(request.context.pane)
-            .is_some_and(|project| {
-                project.id == request.context.project
-                    && project.server_id == request.context.server
-                    && project.directory == request.context.project_directory
-            })
-    }
-
-    pub(crate) fn open_file_with(
-        &mut self,
-        request: &OpenRequest,
-        relative: &str,
-        id: &str,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.file_request_valid(request) {
-            return;
-        }
-        if id == "system.finder" {
-            self.open_system_link(request.clone(), cx);
-            return;
-        }
-        let Some((owner, id)) = id.split_once(':') else {
-            return;
-        };
-        let Some(opener) = self
-            .extensions
-            .registry
-            .enabled(owner)
-            .and_then(|extension| {
-                extension
-                    .manifest
-                    .file_openers
-                    .iter()
-                    .find(|opener| opener.id == id)
-            })
-            .cloned()
-        else {
-            self.route_terminal_file(request.clone(), Some(relative.to_owned()), cx);
-            return;
-        };
-        let Target::File(file) = &request.target else {
-            return;
-        };
-        let mut data = serde_json::json!({
-            "filePath": relative,
-            "source": "terminal",
-            "replaceable": false,
-        });
-        if let Some(line) = file.line {
-            data["line"] = line.into();
-        }
-        if let Some(column) = file.column {
-            data["column"] = column.into();
-        }
-        let descriptor = muxy_app_core::webview::WebviewDescriptor {
-            owner: owner.to_owned(),
-            kind: opener.tab_type,
-            data,
-        };
-        if let Err(error) =
-            self.open_webview_tab_in(request.context.project, descriptor, opener.singleton, cx)
-        {
-            self.fail(tr!("Could not open file: %@", &error).to_string(), cx);
-        }
+        self.open_system_link(OpenRequest { target, context }, cx);
     }
 
     fn open_system_link(&mut self, request: OpenRequest, cx: &mut Context<Self>) {
@@ -204,27 +73,6 @@ impl AppModel {
                 cx,
             ),
         }
-    }
-
-    pub(crate) fn extension_file_openers(&self) -> Vec<FileHandler> {
-        self.extensions
-            .registry
-            .active()
-            .flat_map(|extension| {
-                extension
-                    .manifest
-                    .file_openers
-                    .iter()
-                    .map(|opener| FileHandler {
-                        id: format!("{}:{}", extension.name, opener.id),
-                        title: opener.title.as_ref().map_or_else(
-                            || extension.name.clone(),
-                            |title| format!("{} ({title})", extension.name),
-                        ),
-                        patterns: opener.registered_patterns().to_vec(),
-                    })
-            })
-            .collect()
     }
 
     fn pane_move_items(&self, id: PaneId, project: &Project, tab: &Tab) -> Vec<Item> {

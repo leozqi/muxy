@@ -65,7 +65,6 @@ impl AppModel {
                 super::remote_servers::command(self, cx),
             ));
         }
-        self.register_extension_commands(&mut registry);
         self.register_custom_commands(&mut registry);
         registry
     }

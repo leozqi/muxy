@@ -86,8 +86,6 @@ pub(crate) enum Command {
     BrowserInspect(muxy_app_core::PaneId),
     ManageBrowserProfiles,
     OpenProjectIn(usize),
-    CreateExtension,
-    ManageExtensions,
     HostFilter(muxy_app_core::settings::HostFilter),
     ToggleHost(muxy_app_core::ServerId),
 }
@@ -730,11 +728,6 @@ impl AppModel {
                 }
             }
             Command::ManageBrowserProfiles => self.show_browser_settings(window, cx),
-            Command::CreateExtension => {
-                self.open_extension_agent(crate::extensions::authoring::AgentTask::Create, cx);
-                return;
-            }
-            Command::ManageExtensions => self.show_extensions_settings(window, cx),
             Command::HostFilter(filter) => self.set_host_filter(filter, cx),
             Command::ToggleHost(server) => {
                 self.toggle_host(server, cx);

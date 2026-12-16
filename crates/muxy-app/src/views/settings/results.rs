@@ -13,7 +13,6 @@ pub(super) struct Results {
     focus: HashMap<Category, FocusHandle>,
     pub(super) row_focus: HashMap<String, FocusHandle>,
     pub(super) shortcut_focus: Vec<[FocusHandle; 2]>,
-    pub(super) extension_focus: HashMap<String, [FocusHandle; 3]>,
     pub(super) command_focus: HashMap<String, [FocusHandle; 4]>,
     pub(super) reveal_focus: Rc<Cell<bool>>,
     pub(super) reveal_row: Rc<Cell<Option<&'static str>>>,
@@ -23,7 +22,7 @@ pub(super) struct Results {
     overdraw: Pixels,
 }
 
-const SEARCH_ORDER: [Category; 15] = [
+const SEARCH_ORDER: [Category; 14] = [
     Category::General,
     Category::QuickTerminal,
     Category::Composer,
@@ -35,7 +34,6 @@ const SEARCH_ORDER: [Category; 15] = [
     Category::LocalServer,
     Category::RemoteServers,
     Category::Clients,
-    Category::Extensions,
     Category::Ai,
     Category::Backup,
     Category::About,
@@ -48,8 +46,6 @@ enum Item {
     CommandsHeading,
     CustomCommand(usize),
     Shortcut(usize),
-    ExtensionHeading(usize),
-    ExtensionShortcut(usize),
     Empty,
     Footer,
 }
@@ -78,7 +74,6 @@ impl Results {
                     ]
                 })
                 .collect(),
-            extension_focus: HashMap::new(),
             command_focus: HashMap::new(),
             reveal_focus: Rc::new(Cell::new(false)),
             reveal_row: Rc::new(Cell::new(None)),
@@ -110,12 +105,6 @@ impl SettingsView {
             .enumerate()
             .filter_map(|(item, entry)| match entry {
                 Item::Shortcut(index) => Some((item, &self.results.shortcut_focus[*index][..])),
-                Item::ExtensionShortcut(index) => self
-                    .snapshot
-                    .extension_shortcuts
-                    .get(*index)
-                    .and_then(|shortcut| self.results.extension_focus.get(&shortcut.id))
-                    .map(|focus| (item, &focus[..])),
                 Item::CustomCommand(index) => self
                     .snapshot
                     .settings
@@ -178,19 +167,9 @@ impl SettingsView {
             }
             if category == Category::Keyboard {
                 let shortcuts = keyboard::matching(self);
-                let extensions = keyboard::matching_extensions(self);
-                if !shortcuts.is_empty() || !extensions.is_empty() {
+                if !shortcuts.is_empty() {
                     items.push(Item::KeyboardHeading);
                     items.extend(shortcuts.into_iter().map(Item::Shortcut));
-                }
-                let mut previous = None;
-                for index in extensions {
-                    let extension = &self.snapshot.extension_shortcuts[index].extension;
-                    if previous != Some(extension) {
-                        items.push(Item::ExtensionHeading(index));
-                        previous = Some(extension);
-                    }
-                    items.push(Item::ExtensionShortcut(index));
                 }
             } else if category == Category::Commands {
                 let commands = super::commands::matching(self);
@@ -207,12 +186,9 @@ impl SettingsView {
                 items.push(Item::Section(category));
             }
         }
-        self.results.editable = items.iter().any(|item| {
-            !matches!(
-                item,
-                Item::Section(Category::About | Category::Extensions | Category::Clients)
-            )
-        });
+        self.results.editable = items
+            .iter()
+            .any(|item| !matches!(item, Item::Section(Category::About | Category::Clients)));
         if items.is_empty() {
             items.push(Item::Empty);
         }
@@ -223,7 +199,7 @@ impl SettingsView {
             self.results.dirty = false;
             return;
         }
-        self.refresh_shortcut_focus(&items, cx);
+        self.refresh_shortcut_focus(cx);
         let offset = self.results.state.logical_scroll_top();
         self.scrollbar.reset();
         if self.results.overdraw == overdraw {
@@ -244,9 +220,6 @@ impl SettingsView {
                 Item::Shortcut(index) => {
                     Some(self.results.row_focus[muxy_core::shortcuts::ALL[*index].id].clone())
                 }
-                Item::ExtensionShortcut(index) => Some(
-                    self.results.row_focus[&self.snapshot.extension_shortcuts[*index].id].clone(),
-                ),
                 _ => None,
             }),
         );
@@ -262,27 +235,12 @@ impl SettingsView {
         self.results.overdraw == overdraw
             && !self.results.reset_scroll
             && self.results.items == items
-            && !items.iter().any(|item| {
-                matches!(
-                    item,
-                    Item::CustomCommand(_) | Item::ExtensionHeading(_) | Item::ExtensionShortcut(_)
-                )
-            })
+            && !items
+                .iter()
+                .any(|item| matches!(item, Item::CustomCommand(_)))
     }
 
-    fn refresh_shortcut_focus(&mut self, items: &[Item], cx: &mut Context<Self>) {
-        for item in items {
-            if let Item::ExtensionShortcut(index) = item {
-                let id = &self.snapshot.extension_shortcuts[*index].id;
-                if !self.results.row_focus.contains_key(id) {
-                    self.results.row_focus.insert(id.clone(), cx.focus_handle());
-                    self.results.extension_focus.insert(
-                        id.clone(),
-                        [(); 3].map(|()| cx.focus_handle().tab_stop(true)),
-                    );
-                }
-            }
-        }
+    fn refresh_shortcut_focus(&mut self, cx: &mut Context<Self>) {
         let command_ids: std::collections::HashSet<_> = self
             .snapshot
             .settings
@@ -323,24 +281,6 @@ impl SettingsView {
             Category::About => super::about::rows(self, cx),
             Category::Terminal => terminal::rows(self, window, cx),
             Category::Keyboard | Category::Commands => Vec::new(),
-            Category::Extensions => {
-                if self.matches(
-                    Category::Extensions,
-                    tr_key!("Manage extensions marketplace installed unpacked"),
-                ) {
-                    vec![
-                        muxy_ui::controls::button(
-                            self.style(),
-                            "manage-extensions",
-                            muxy_ui::controls::Button::secondary(&tr!("Manage Extensions")),
-                            cx.listener(|view, _, _, cx| view.show_extensions(cx)),
-                        )
-                        .into_any_element(),
-                    ]
-                } else {
-                    Vec::new()
-                }
-            }
             Category::LocalServer => server::rows(self, cx),
             Category::RemoteServers => self.page_rows(
                 Category::RemoteServers,
@@ -457,17 +397,6 @@ impl SettingsView {
                 { self.shortcut_row_count += 1; }
                 keyboard::row(self, index, cx)
             },
-            Item::ExtensionHeading(index) => {
-                let extension = self.snapshot.extension_shortcuts[index].extension.clone();
-                muxy_ui::form::section_heading(
-                    self.layout_style(),
-                    gpui::SharedString::from(format!("settings-heading-extension-{extension}")),
-                    &extension,
-                )
-                    .debug_selector(move || format!("settings-heading-extension-{extension}"))
-                    .into_any_element()
-            }
-            Item::ExtensionShortcut(index) => keyboard::extension_row(self, index, cx),
             Item::Empty => div()
                 .w_full()
                 .debug_selector(|| "settings-empty".into())

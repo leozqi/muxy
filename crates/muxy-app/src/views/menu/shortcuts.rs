@@ -76,8 +76,6 @@ impl Command {
                 Some(ShortcutId::ToggleProjectFocus)
             }
             Self::NewWorkspace(None) => Some(ShortcutId::NewWorkspace),
-            Self::CreateExtension => Some(ShortcutId::CreateExtension),
-            Self::ManageExtensions => Some(ShortcutId::ManageExtensions),
             _ => None,
         };
         let chord = action.and_then(|action| model.settings.keymap.chord(action));

@@ -107,7 +107,7 @@ impl AppModel {
                     server: project.server_id,
                     generation: self.generation(project.server_id),
                     connection: (!project.server_id.is_local())
-                        .then(|| self.extensions.connection_install(project.server_id))
+                        .then(|| self.file_connection_install(project.server_id))
                         .flatten(),
                     revision: if project.server_id.is_local() {
                         self.project_icons.revision
@@ -189,13 +189,13 @@ impl AppModel {
         {
             return None;
         }
-        let Some(client) = self.extensions.client(key.server) else {
+        let Some(client) = self.file_client(key.server) else {
             if self.project_icons.begin_connection_attempt(
                 key.server,
                 key.generation,
                 Instant::now(),
             ) {
-                self.extension_client(key.server, cx);
+                self.connect_files(key.server, cx);
             }
             return None;
         };

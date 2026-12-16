@@ -58,9 +58,6 @@ fn every_layer_hides_terminal_scroll_and_blocks_pane_drag(cx: &mut TestAppContex
         assert!(coverage.hides_webviews() && !coverage.hides_spinners());
         assert!(coverage.blocks_pane_drag());
 
-        model.overlay = Some(Overlay::Webview);
-        assert!(model.coverage().hides_spinners());
-
         model.overlay = None;
         model.ask_dialog(model.window, async |_, _| {}, |_, (), _| {}, cx);
         assert!(!terminal_scroll_shown(model, pane, cx));
@@ -194,7 +191,6 @@ pub(super) fn openers(project: ProjectId) -> Vec<(&'static str, Open)> {
             Box::new(move |model, window, cx| model.open_project_icons(project, at, window, cx)),
         ),
         ("commands", Box::new(AppModel::toggle_command_palette)),
-        ("file opener", Box::new(file_opener)),
         (
             "git form",
             Box::new(move |model, _, cx| model.open_git_form(project, true, cx)),
@@ -248,27 +244,4 @@ fn overlays_mark_exactly_when_their_variant_says(cx: &mut TestAppContext) {
         let marks = drawn_marks(&view, cx);
         assert_eq!(!marks.is_empty(), marked, "{name} marks {marks:?}");
     }
-}
-
-fn file_opener(model: &mut AppModel, _: &mut Window, cx: &mut Context<AppModel>) {
-    use muxy_app_core::opener::{FileHandler, FileLocation, OpenRequest, Target};
-    let pane = model.active_pane().expect("pane");
-    let context = model.opener_context(pane).expect("context");
-    model.open_file_chooser(
-        OpenRequest {
-            target: Target::File(FileLocation {
-                path: context.project_directory.join("readme.md"),
-                line: None,
-                column: None,
-            }),
-            context,
-        },
-        "readme.md".into(),
-        vec![FileHandler {
-            id: "preview:md".into(),
-            title: "Preview".into(),
-            patterns: vec!["*.md".into()],
-        }],
-        cx,
-    );
 }

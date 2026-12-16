@@ -362,7 +362,6 @@ impl AppModel {
                 cx,
             );
         }
-        self.forget_expired_calls(cx);
         if alias.is_some() {
             self.servers.local.catalog.pending = self.send(server, Work::ReadRestoreSessions, cx);
             return false;

@@ -1,4 +1,7 @@
-use super::*;
+use gpui::TestAppContext;
+use muxy_app_core::{AppState, ServerId};
+
+use super::AppModel;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -104,8 +107,7 @@ fn project_icons_wait_for_remote_creation_and_retry_after_file_reconnection(
         let runtime = model.servers.get_mut(remote).expect("server");
         runtime.connection = crate::model::ConnectionState::Ready;
         runtime.catalog.restore = None;
-        model.extensions.clients.insert(remote, client);
-        model.extensions.connection_installs.insert(remote, 1);
+        model.set_file_client_for_test(remote, client, 1);
         model.sync_project_icons(cx);
         assert!(model.state.project_creation_pending(id));
     });
@@ -135,8 +137,7 @@ fn project_icons_wait_for_remote_creation_and_retry_after_file_reconnection(
             .project_icons
             .image(model.state.project(local).expect("local project"))
             .expect("local icon");
-        model.extensions.clients.insert(remote, client);
-        model.extensions.connection_installs.insert(remote, 2);
+        model.set_file_client_for_test(remote, client, 2);
         model.extension_connected(remote, cx);
         assert_eq!(
             model

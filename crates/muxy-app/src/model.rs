@@ -15,12 +15,11 @@ mod composer;
 mod coverage;
 mod diagnostics;
 pub(crate) mod dialogs;
-pub(crate) mod extensions;
+mod file_connections;
 pub(crate) mod floating;
 pub(crate) mod focus;
 pub(crate) mod git;
 mod insert_path;
-mod language;
 mod links;
 pub(crate) mod onboarding;
 mod pairing;
@@ -137,7 +136,8 @@ struct CloseRequest {
     reason = "Independent window state flags"
 )]
 pub(crate) struct AppModel {
-    pub(crate) extensions: extensions::Runtime,
+    file_connections: file_connections::FileConnections,
+    next_file_job: u64,
     pub(crate) sidebar_view: Entity<crate::views::cached::CachedView<Self>>,
     pub(crate) webviews: webviews::Webviews,
     pub(crate) browsers: browsers::Browsers,
@@ -172,7 +172,6 @@ pub(crate) struct AppModel {
     pub(crate) pairing: pairing::Pairing,
     server_anchor: muxy_ui::popover::PopoverAnchor,
     pub(crate) remote_anchor: muxy_ui::popover::PopoverAnchor,
-    pub(crate) extensions_anchor: muxy_ui::popover::PopoverAnchor,
     pub(crate) host_filter_anchor: muxy_ui::popover::PopoverAnchor,
     pub(crate) remote_selection: Vec<ServerId>,
     pub(crate) remote_selection_anchor: Option<ServerId>,
@@ -229,10 +228,8 @@ pub(crate) struct AppModel {
     pub(crate) notice_toast: Option<banners::Toast>,
     problem_task: Option<Task<()>>,
     notice_task: Option<Task<()>>,
-    language_task: Option<Task<()>>,
     path: PathBuf,
     deferred_save: Option<Task<()>>,
-    webview_shortcuts: Option<Rc<Vec<gpui::Keystroke>>>,
     pub(crate) spinners: crate::views::tab_activity::Spinners,
     pending: HashMap<PaneId, ServerId>,
     detached_pending: HashSet<PaneId>,
@@ -330,16 +327,6 @@ impl AppModel {
             });
         }
         self.sync_preferences(cx);
-        if let Some(Overlay::ExtensionAgent(open)) = &self.overlay {
-            let (theme, metrics) = (self.theme.clone(), self.metrics);
-            open.picker
-                .update(cx, |picker, cx| picker.set_appearance(theme, metrics, cx));
-        }
-        if let Some(Overlay::FileOpener(open)) = &self.overlay {
-            open.picker.update(cx, |picker, cx| {
-                picker.set_appearance(self.theme.clone(), self.metrics, cx);
-            });
-        }
         if let Some(Overlay::Commands(crate::views::command_palette::Palette { palette, dark })) =
             &self.overlay
         {
@@ -640,7 +627,20 @@ impl AppModel {
         clippy::too_many_lines,
         reason = "Application startup wires independent state and subscriptions"
     )]
-    pub(crate) fn new(boot: Boot, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(mut boot: Boot, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let old_extensions: Vec<_> = boot
+            .state
+            .projects()
+            .iter()
+            .flat_map(|project| &project.tabs)
+            .flat_map(|tab| &tab.panes)
+            .filter(|pane| matches!(pane.content, muxy_app_core::PaneContent::Webview(_)))
+            .map(|pane| pane.id)
+            .collect();
+        for pane in old_extensions {
+            let _ = boot.state.close_pane(pane);
+        }
+
         let stopped_in_background = boot.stopped_in_background;
         let show_onboarding = boot.show_onboarding;
         let events = cx.spawn(async move |this, cx| {
@@ -662,10 +662,9 @@ impl AppModel {
             model.save_bounds(window, cx);
         });
         let activation = cx.observe_window_activation(window, Self::activation_changed);
-        let changes = cx.observe_in(&cx.entity(), window, |model: &mut Self, _, window, cx| {
+        let changes = cx.observe_in(&cx.entity(), window, |model: &mut Self, _, _, cx| {
             model.sync_pane_focus(cx);
             model.update_worktree_switcher(cx);
-            model.schedule_extension_events(window, cx);
             model.sync_onboarding(cx);
         });
         let quit = cx.on_app_quit(|model: &mut Self, cx| {
@@ -725,15 +724,8 @@ impl AppModel {
             notifications.capability(),
         );
         let mut model = Self {
-            extensions: extensions::Runtime::new(
-                boot.state_path
-                    .parent()
-                    .unwrap_or_else(|| std::path::Path::new(".")),
-            ),
-            sidebar_view: crate::views::cached::CachedView::new(
-                |model, window, cx| crate::views::sidebar::sidebar(model, window, cx),
-                cx,
-            ),
+            file_connections: Default::default(),
+            next_file_job: 0,
             webviews: webviews::Webviews::default(),
             browsers: browsers::Browsers::default(),
             panels: muxy_ui::panel::PanelHost::default(),
@@ -778,7 +770,6 @@ impl AppModel {
             pairing: pairing::Pairing::default(),
             server_anchor: Rc::default(),
             remote_anchor: Rc::default(),
-            extensions_anchor: Rc::default(),
             host_filter_anchor: Rc::default(),
             remote_selection: Vec::new(),
             remote_selection_anchor: None,
@@ -830,10 +821,8 @@ impl AppModel {
             notice_toast: None,
             problem_task: None,
             notice_task: None,
-            language_task: None,
             path: boot.state_path,
             deferred_save: None,
-            webview_shortcuts: None,
             spinners: crate::views::tab_activity::Spinners::default(),
             pending: HashMap::new(),
             detached_pending: HashSet::new(),
@@ -860,11 +849,8 @@ impl AppModel {
         model.settle_selection(cx);
         model.sync_agents_panel(cx);
         model.ensure_servers_search(cx);
-        model.bind_extension_keys(cx);
-        model.refresh_installed_extensions(cx);
+        model.bind_command_keys(cx);
         #[cfg(not(test))]
-        model.refresh_extension_workspace(cx);
-        model.start_webview_demo(cx);
         #[cfg(not(test))]
         model.discover_ai_providers(cx);
         #[cfg(not(test))]
@@ -1387,7 +1373,6 @@ impl AppModel {
             return false;
         }
         self.discard_pending(server, cx);
-        self.forget_expired_calls(cx);
         true
     }
 
@@ -1708,7 +1693,7 @@ impl AppModel {
             restart,
             dialog: None,
         });
-        self.check_webview_closes(cx);
+        self.check_next_close(cx);
     }
 
     fn check_next_close(&mut self, cx: &mut Context<Self>) {
@@ -2011,7 +1996,6 @@ impl AppModel {
 
     fn changed(&mut self, cx: &mut Context<Self>) -> bool {
         self.state.reveal_current_project();
-        self.sync_extension_events(cx);
         self.split_resize.end();
         self.record_location();
         let saved = self.save(cx);
@@ -2287,7 +2271,6 @@ impl AppModel {
         let subscription = cx.subscribe(&view, move |model, _, event, cx| match event {
             PaneEvent::Title(title) => {
                 let _ = model.state.set_pane_title(id, title.clone());
-                model.sync_extension_events(cx);
                 cx.notify();
             }
             PaneEvent::OpenLink(target) => model.open_terminal_link(id, target.clone(), cx),
@@ -2729,7 +2712,7 @@ impl AppModel {
         if !self.send(server, Work::Colors(self.palette.terminal_colors()), cx) {
             return;
         }
-        self.extension_client(server, cx);
+        self.connect_files(server, cx);
         self.refresh_activity(server, cx);
         self.sync_references(cx);
         if let Some(runtime) = self.servers.get_mut(server) {
@@ -3305,7 +3288,6 @@ impl AppModel {
         if moved {
             self.save_soon(cx);
         }
-        self.sync_extension_events(cx);
         cx.notify();
     }
 
@@ -3324,11 +3306,8 @@ impl AppModel {
             ClientEvent::Progress { session, progress } => {
                 self.receive_progress(server, session, progress, cx);
             }
-            ClientEvent::FilesChanged { project, changes } => {
-                self.extension_files_changed(project, changes, cx);
-            }
+            ClientEvent::FilesChanged { .. } => {}
             ClientEvent::GitChanged { project } => {
-                self.extension_git_changed(project, cx);
                 self.git_invalidated(project, cx);
             }
             ClientEvent::SessionsChanged { revision } => {
@@ -3535,7 +3514,7 @@ impl Drop for AppModel {
 #[cfg(test)]
 pub(crate) mod tests {
     mod capabilities;
-    mod webviews;
+    mod project_icons;
     use muxy_protocol::ExitReason;
     mod active;
     mod activity;
@@ -3551,9 +3530,7 @@ pub(crate) mod tests {
     mod coverage;
     mod detach;
     mod dialogs;
-    mod extension_authoring;
     #[cfg(not(windows))]
-    mod file_openers;
     mod find;
     mod floating;
     mod floating_tabs;

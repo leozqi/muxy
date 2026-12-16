@@ -44,7 +44,6 @@ impl Category {
             Self::LocalServer
             | Self::RemoteServers
             | Self::Clients
-            | Self::Extensions
             | Self::Commands
             | Self::About => &[],
             Self::Backup => &[
@@ -82,9 +81,6 @@ impl SettingsView {
         self.focus.focus(window);
         if category == Category::LocalServer {
             cx.emit(SettingsEvent::ReadServer);
-        }
-        if category == Category::Extensions {
-            cx.emit(SettingsEvent::CheckExtensionUpdates);
         }
         cx.notify();
     }
@@ -269,11 +265,6 @@ impl SettingsView {
             tr!("Welcome Tour"),
             cx.listener(|_, _, _, cx| cx.emit(SettingsEvent::ShowWelcomeTour)),
         );
-        let agent = self.header_button(
-            "settings-ask-agent",
-            tr!("Ask Agent…"),
-            cx.listener(|_, _, _, cx| cx.emit(SettingsEvent::AskAgent)),
-        );
         if !self.results.editable {
             return div()
                 .h(self.layout_metrics.scaled(56.0))
@@ -282,7 +273,6 @@ impl SettingsView {
                 .items_center()
                 .justify_end()
                 .gap(self.layout_metrics.scaled(8.0))
-                .child(agent)
                 .child(tour)
                 .into_any_element();
         }
@@ -314,7 +304,6 @@ impl SettingsView {
                     .flex_none()
                     .items_center()
                     .gap(self.layout_metrics.scaled(8.0))
-                    .child(agent)
                     .child(tour)
                     .child(self.header_button(
                         "settings-open-configuration",
@@ -405,24 +394,6 @@ impl SettingsView {
     pub(super) fn content(&self, cx: &mut Context<Self>) -> AnyElement {
         for anchor in self.picker_anchors.values() {
             anchor.set(None);
-        }
-        if self.category == Category::Extensions
-            && self.query.is_empty()
-            && let Some(extensions) = &self.extensions
-        {
-            return div()
-                .w_full()
-                .min_w_0()
-                .min_h_0()
-                .h_full()
-                .px(self
-                    .layout_metrics
-                    .scaled(if self.compact { 20.0 } else { 32.0 }))
-                .when(cfg!(target_os = "linux"), |content| {
-                    content.pt(self.layout_metrics.scaled(32.0))
-                })
-                .child(extensions.clone())
-                .into_any_element();
         }
         let view = cx.entity();
         div()

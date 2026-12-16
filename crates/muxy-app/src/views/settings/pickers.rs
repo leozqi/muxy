@@ -44,9 +44,7 @@ pub(crate) enum PickerKind {
     QuickTheme(bool),
     AiProvider(crate::repository_actions::Action),
     PromptProvider,
-    ExtensionSidebar,
     FileOpener,
-    AppLanguage,
 }
 
 impl PickerKind {
@@ -69,9 +67,7 @@ impl PickerKind {
             Self::QuickTheme(true) => "quick-dark-theme",
             Self::AiProvider(action) => super::ai::provider_id(action),
             Self::PromptProvider => "prompt-provider",
-            Self::ExtensionSidebar => "extension-sidebar",
             Self::FileOpener => "file-opener",
-            Self::AppLanguage => "app-language",
         }
     }
 }

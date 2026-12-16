@@ -93,9 +93,8 @@ pub(crate) fn render(
     let project = model.state.current_project()?;
     let content = match project.groups() {
         Some(groups) => {
-            let width = f32::from(super::titlebar::content_size(window).width)
-                - model.sidebar_width()
-                - super::rail::width(model);
+            let width =
+                f32::from(super::titlebar::content_size(window).width) - model.sidebar_width();
             let widths: HashMap<_, _> = groups
                 .layout()
                 .rects()
@@ -391,7 +390,7 @@ fn split(
         .absolute()
         .block_mouse_except_scroll()
         .cursor(resize_cursor(axis))
-        .when(!model.webviews.panes.is_empty(), |hit| {
+        .when(!model.browsers.views.is_empty(), |hit| {
             hit.child(model.webview_grip(None, resize_cursor(axis)))
         })
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
@@ -597,9 +596,6 @@ fn pane_content(id: muxy_app_core::PaneId, model: &AppModel, cx: &Context<AppMod
             .child(settings.root.clone())
             .into_any_element();
     }
-    if let Some(surface) = model.webviews.panes.get(&id) {
-        return surface.view.clone().into_any_element();
-    }
     if let Some(view) = model.browser_view(id) {
         return view.clone().into_any_element();
     }
@@ -619,37 +615,6 @@ fn pane_content(id: muxy_app_core::PaneId, model: &AppModel, cx: &Context<AppMod
             .child(super::browser::placeholder(
                 &reason,
                 !model.browser_enabled(),
-                &model.theme,
-                model.metrics,
-            ))
-            .into_any_element();
-    }
-    if let Some(descriptor) = model
-        .state
-        .projects()
-        .iter()
-        .flat_map(|p| &p.tabs)
-        .flat_map(|t| &t.panes)
-        .find_map(|pane| match &pane.content {
-            PaneContent::Webview(descriptor) if pane.id == id => Some(descriptor),
-            _ => None,
-        })
-    {
-        return div()
-            .size_full()
-            .bg(model.theme.bg)
-            .id(SharedString::from(format!("webview-placeholder-{id}")))
-            .debug_selector(|| "webview-placeholder".into())
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |model, _, window, cx| {
-                    model.focus_pane(id, cx);
-                    model.focus_active(window, cx);
-                }),
-            )
-            .child(super::webview::placeholder(
-                &descriptor.owner,
-                &descriptor.kind,
                 &model.theme,
                 model.metrics,
             ))

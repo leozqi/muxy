@@ -509,10 +509,7 @@ impl AppModel {
     }
 
     pub(super) fn disconnect(&mut self, server: ServerId, cx: &mut Context<Self>) {
-        if server.is_local() {
-            self.stop_extension_tasks(cx);
-        }
-        self.disconnect_extensions(server);
+        self.disconnect_files(server);
         let current = self
             .state
             .current_project()

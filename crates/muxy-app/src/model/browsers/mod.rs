@@ -341,12 +341,7 @@ impl AppModel {
                 let verb = incoming.request.verb.clone();
                 let shows_session = verb == "session.show";
                 let reloads_settings = verb == "settings.reload";
-                let manages_extension = verb.starts_with("extension.");
-                if !shows_session
-                    && !reloads_settings
-                    && !manages_extension
-                    && !verb.starts_with("browser.")
-                {
+                if !shows_session && !reloads_settings && !verb.starts_with("browser.") {
                     incoming.reply(Err(format!("unknown command {verb}")));
                     continue;
                 }
@@ -360,10 +355,6 @@ impl AppModel {
                                 .reload_settings(cx)
                                 .map(|()| serde_json::json!({ "reloaded": true })),
                         )
-                    } else if crate::model::extensions::is_page_verb(&verb) {
-                        model.extension_page_cli_call(&verb, &args, window, cx)
-                    } else if manages_extension {
-                        model.extension_cli_call(&verb, &args, cx)
                     } else {
                         model.browser_call(&verb, &args, window, cx)
                     }
@@ -694,7 +685,7 @@ impl AppModel {
             return shortcuts.clone();
         }
         let keymap = &self.settings.keymap;
-        let mut shortcuts: Vec<_> = ALL
+        let shortcuts: Vec<_> = ALL
             .iter()
             .flat_map(|shortcut| {
                 shortcut
@@ -705,7 +696,6 @@ impl AppModel {
             })
             .filter_map(|key| gpui::Keystroke::parse(&key).ok())
             .collect();
-        shortcuts.extend(self.extension_keystrokes());
         let shortcuts = Rc::new(shortcuts);
         self.browsers.shortcuts = Some(shortcuts.clone());
         shortcuts

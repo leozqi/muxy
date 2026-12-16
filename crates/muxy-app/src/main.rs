@@ -10,7 +10,6 @@ mod cli_install;
 #[allow(unsafe_code, reason = "Attaching to the console of the caller")]
 mod console;
 mod diagnostics;
-mod extensions;
 mod favicon;
 #[cfg(any(target_os = "linux", windows))]
 mod instance;
@@ -42,15 +41,12 @@ mod views {
     pub(crate) mod composer;
     pub(crate) mod confirm;
     pub(crate) mod disconnected;
-    pub(crate) mod extension_agent;
-    pub(crate) mod file_opener;
     pub(crate) mod floating;
     pub(crate) mod floating_tab;
     pub(crate) mod font_picker;
     pub(crate) mod git;
     pub(crate) mod menu;
     pub(crate) mod move_drag;
-    pub(crate) mod native_modal;
     pub(crate) mod onboarding;
     pub(crate) mod overlays;
     pub(crate) mod pair_form;
@@ -61,7 +57,6 @@ mod views {
     pub(crate) mod project_picker;
     pub(crate) mod proxy;
     pub(crate) mod quick_terminal;
-    pub(crate) mod rail;
     pub(crate) mod remote_servers;
     pub(crate) mod server_menu;
     pub(crate) mod server_status;

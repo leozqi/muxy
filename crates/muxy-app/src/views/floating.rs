@@ -40,7 +40,7 @@ pub(crate) fn layer(
             } else if let Some(float) = crate::model::tab_windows::floating::panel_float(id) {
                 floats.remove(&float)
             } else {
-                model.detached_webview_panel(id, window, cx)
+                None
             }
         }))
         .children(super::floating_tab::minimized(model, window, cx))

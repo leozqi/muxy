@@ -19,7 +19,7 @@ use muxy_ui::tr;
 use super::menu::{CloseSubmenu, ConfirmHighlighted, DismissMenu, OpenSubmenu};
 use super::overlays::{Dismissal, Mark, OverlayView, Placement};
 use crate::model::AppModel;
-use crate::model::onboarding::{OfferState, Step};
+use crate::model::onboarding::Step;
 
 const CARD_WIDTH: f32 = 900.0;
 const CARD_HEIGHT: f32 = 580.0;
@@ -274,11 +274,6 @@ fn footer(step: Step, model: &AppModel, cx: &mut Context<AppModel>) -> Div {
         Step::Shortcuts => tr!("Get Started"),
         _ => tr!("Continue"),
     };
-    let next = if install_is_the_next_move(step, model) {
-        controls::Button::secondary(&next_label)
-    } else {
-        controls::Button::primary(&next_label)
-    };
     div()
         .flex()
         .flex_none()
@@ -310,21 +305,11 @@ fn footer(step: Step, model: &AppModel, cx: &mut Context<AppModel>) -> Div {
                         .child(controls::button(
                             style,
                             "onboarding-next",
-                            next,
+                            controls::Button::primary(&next_label),
                             cx.listener(|model, _, _, cx| model.step_onboarding(true, cx)),
                         )),
                 ),
         )
-}
-
-fn install_is_the_next_move(step: Step, model: &AppModel) -> bool {
-    step == Step::Extensions
-        && model.offers_to_install() > 0
-        && !model
-            .onboarding
-            .offers
-            .iter()
-            .any(|offer| matches!(offer.state, OfferState::Failed(_)))
 }
 
 fn dots(step: Step, model: &AppModel, cx: &mut Context<AppModel>) -> Div {

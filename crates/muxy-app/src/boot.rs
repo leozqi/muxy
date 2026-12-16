@@ -326,7 +326,7 @@ pub(crate) fn attach_tag() -> u64 {
 #[derive(Debug)]
 pub(crate) enum Work {
     ExtensionClient(async_channel::Sender<Option<Client>>),
-    ExtensionConnection(async_channel::Sender<Result<Client, String>>),
+    FileConnection(async_channel::Sender<Result<Client, String>>),
     WriteInput {
         channel: ChannelId,
         bytes: Vec<u8>,
@@ -451,7 +451,7 @@ impl Work {
     pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::ExtensionClient(..) => "ExtensionClient",
-            Self::ExtensionConnection(..) => "ExtensionConnection",
+            Self::FileConnection(..) => "FileConnection",
             Self::WriteInput { .. } => "WriteInput",
             Self::ReadActivity => "ReadActivity",
             Self::AcknowledgeActivity(..) => "AcknowledgeActivity",
@@ -764,7 +764,7 @@ fn worker_with_ssh(
                         let _ = reply.try_send(client.clone());
                         Vec::new()
                     }
-                    Work::ExtensionConnection(reply) => {
+                    Work::FileConnection(reply) => {
                         if let Some(client) = &client {
                             open_connection(
                                 &target,
@@ -1452,7 +1452,7 @@ fn perform(work: Work, client: &Client, target: &Target) -> Option<Update> {
         | Work::ReconnectAfterUpdate(_)
         | Work::Connected(_)
         | Work::ExtensionClient(_)
-        | Work::ExtensionConnection(_)
+        | Work::FileConnection(_)
         | Work::Event(_)
         | Work::Stop
         | Work::Completed(_)

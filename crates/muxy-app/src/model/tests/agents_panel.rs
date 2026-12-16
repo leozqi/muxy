@@ -3,7 +3,6 @@ use super::*;
 use crate::model::agents_panel::{
     AgentStatus, Entry, EntryKey, Placement, RunningAgent, starts_project_group,
 };
-use crate::model::webviews::panel_sessions::SavedPanel;
 use gpui::Modifiers;
 use muxy_app_core::settings::{
     AgentsPanelDensity, AgentsPanelDock, AgentsPanelGrouping, AgentsPanelIcon,
@@ -578,18 +577,8 @@ fn right_agents_share_the_panel_host_without_losing_the_composer_draft(cx: &mut 
             "Agents is global across project switches"
         );
         let home = project_id(&model.state);
-        let saved = SavedPanel {
-            owner: "test-extension".into(),
-            kind: "right".into(),
-            instance: None,
-            position: PanelPosition::Right,
-            data: serde_json::Value::Null,
-        };
-        model.webviews.panel_sessions.save(home, saved.clone());
         model.select_project(home, cx);
         assert!(model.agents_panel_shown());
-        assert!(model.webviews.panel_sessions.pending.is_none());
-        assert_eq!(model.webviews.panel_sessions.take(home), Some(saved));
     });
     cx.run_until_parked();
     cx.simulate_keystrokes(ShortcutId::ToggleAgentsPanel.definition().keys[0]);

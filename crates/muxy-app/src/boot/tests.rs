@@ -428,7 +428,7 @@ fn a_plain_ssh_startup_keeps_the_extension_connection_non_interactive() -> TestR
         );
 
         let (reply, result) = async_channel::bounded(1);
-        send(1, Work::ExtensionConnection(reply))?;
+        send(1, Work::FileConnection(reply))?;
         let (extension, start) = attempt()?;
         assert_eq!(start, Start::Never);
         assert_eq!(extension, primary);

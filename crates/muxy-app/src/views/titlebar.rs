@@ -70,17 +70,14 @@ pub(super) fn actions(model: &AppModel, window: &Window, cx: &mut Context<AppMod
         })
     });
     let settings = model.settings_button_in_top_bar();
-    let rail = super::rail::toggle(model, cx);
     let controls = u8::from(buttons)
         + u8::from(settings)
-        + u8::from(rail.is_some())
         + u8::from(existing_count > 0)
         + u8::from(browser)
         + u8::from(zoom_tab.is_some())
         + u8::from(layouts);
-    let mut width = f32::from(controls)
-        * f32::from(model.metrics.control_medium() + model.metrics.spacing2())
-        + model.extension_toolbar_width();
+    let mut width =
+        f32::from(controls) * f32::from(model.metrics.control_medium() + model.metrics.spacing2());
     let project_apps = super::project_apps::control(model, cx).map(|(control, used)| {
         width += used;
         control
@@ -113,14 +110,12 @@ pub(super) fn actions(model: &AppModel, window: &Window, cx: &mut Context<AppMod
             layouts.then(|| project.map(|project| project.id)).flatten(),
             |bar, project| bar.child(super::project_layouts::button(project, model, cx)),
         )
-        .child(model.extension_toolbar(cx))
         .when(buttons, |bar| {
             bar.child(super::agent_sessions::button(model, cx))
         })
         .when(settings, |bar| {
             bar.child(super::tab_strip::settings_button(model, cx))
-        })
-        .children(rail);
+        });
     #[cfg(target_os = "linux")]
     if let Some(controls) = linux::controls(
         window,

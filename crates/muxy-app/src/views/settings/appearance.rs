@@ -52,25 +52,6 @@ pub(super) fn rows(
             ),
         ));
     }
-    if category == Category::Appearance && pane.matches(category, tr_key!("App language")) {
-        rows.push(app_language(pane, cx));
-    }
-    if category == Category::Appearance && pane.matches(category, tr_key!("More languages")) {
-        rows.push(
-            pane.row(
-                "more-languages",
-                tr_key!("More languages"),
-                controls::button(
-                    pane.style(),
-                    "browse-languages",
-                    controls::Button::secondary(&tr!("Browse language extensions…")),
-                    cx.listener(|pane, _, _, cx| pane.browse_languages(cx)),
-                )
-                .debug_selector(|| "settings-browse-languages".into())
-                .into_any_element(),
-            ),
-        );
-    }
     let appearance = &pane.snapshot.settings.appearance;
     for (dark, label, value) in [
         (false, tr_key!("Light theme"), &appearance.light_theme),
@@ -144,9 +125,6 @@ pub(super) fn rows(
         && pane.matches(category, tr_key!("Collapsed sidebar style"))
     {
         rows.push(collapsed_sidebar_style(pane, cx));
-    }
-    if category == Category::Appearance && pane.matches(category, tr_key!("Active sidebar")) {
-        rows.push(active_sidebar(pane, cx));
     }
     if category == Category::Appearance && pane.matches(category, tr_key!("Auto-hide sidebar")) {
         rows.push(pane.row(
@@ -308,93 +286,6 @@ pub(super) fn rows(
         }
     }
     rows
-}
-
-fn active_sidebar(pane: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
-    let selected = &pane.snapshot.settings.appearance.extension_sidebar;
-    let unavailable =
-        !selected.is_empty() && !pane.snapshot.sidebars.iter().any(|(id, _)| id == selected);
-    let note = if !pane.snapshot.extensions_loaded {
-        None
-    } else if unavailable {
-        Some(tr!(
-            "The selected sidebar's extension is unavailable, so Muxy is showing the built-in sidebar."
-        ))
-    } else if pane.snapshot.sidebars.is_empty() {
-        Some(tr!(
-            "No enabled extension provides a sidebar. Install or enable one in Extensions."
-        ))
-    } else {
-        None
-    };
-    pane.row_with_description(
-        "extension-sidebar",
-        tr_key!("Active sidebar"),
-        note.as_ref().map(AsRef::as_ref),
-        pane.picker(
-            PickerKind::ExtensionSidebar,
-            &sidebar_label(&pane.snapshot, selected),
-            cx,
-        ),
-        pane.compact,
-    )
-}
-
-pub(super) fn sidebar_label(snapshot: &Snapshot, selected: &str) -> String {
-    if selected.is_empty() {
-        return tr!("Built-in").to_string();
-    }
-    snapshot
-        .sidebars
-        .iter()
-        .find(|(id, _)| id == selected)
-        .map_or_else(
-            || {
-                if snapshot.extensions_loaded {
-                    tr!("%@ (unavailable)", selected).to_string()
-                } else {
-                    selected.to_owned()
-                }
-            },
-            |(_, label)| label.clone(),
-        )
-}
-
-fn app_language(pane: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
-    let selected = &pane.snapshot.settings.appearance.language;
-    let unavailable =
-        !selected.is_empty() && !pane.snapshot.languages.iter().any(|(id, _)| id == selected);
-    let note = unavailable.then(|| {
-        tr!("The selected language extension is unavailable, so Muxy is temporarily using English.")
-    });
-    pane.row_with_description(
-        "app-language",
-        tr_key!("App language"),
-        note.as_ref().map(AsRef::as_ref),
-        pane.picker(
-            PickerKind::AppLanguage,
-            &language_label(&pane.snapshot, selected),
-            cx,
-        ),
-        pane.compact,
-    )
-}
-
-pub(super) fn language_label(snapshot: &Snapshot, selected: &str) -> String {
-    if selected.is_empty() {
-        return tr!("English").to_string();
-    }
-    snapshot
-        .languages
-        .iter()
-        .find(|(id, _)| id == selected)
-        .map_or_else(
-            || match localization::parse_selection(selected) {
-                Some((extension, id)) => tr!("%@ (%@, unavailable)", extension, id).to_string(),
-                None => tr!("Unavailable language").to_string(),
-            },
-            |(_, label)| label.clone(),
-        )
 }
 
 fn agents_panel_grouping(pane: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {

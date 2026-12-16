@@ -369,45 +369,6 @@ fn toggle_sidebar_on_a_hidden_collapsed_sidebar_expands_it_into_the_island(
 }
 
 #[gpui::test]
-fn an_extension_sidebar_is_shown_only_while_the_island_is(cx: &mut TestAppContext) {
-    let root = tempfile::tempdir().expect("directory");
-    let directory = root.path().join("extensions/workspace-nav");
-    std::fs::create_dir_all(&directory).expect("extension");
-    std::fs::write(directory.join("index.html"), "<!doctype html>").expect("page");
-    std::fs::write(
-        directory.join("package.json"),
-        serde_json::json!({
-            "name": "workspace-nav",
-            "version": "0.1.0",
-            "muxy": { "sidebar": { "id": "main", "entry": "index.html" } }
-        })
-        .to_string(),
-    )
-    .expect("manifest");
-    muxy_app_core::extensions::Registry::load(root.path())
-        .set_enabled("workspace-nav", true)
-        .expect("enabled");
-    let (mut boot, _requests) = stub_boot(AppState::bootstrap().expect("state"));
-    boot.state_path = root.path().join("state.json");
-    boot.settings.appearance.extension_sidebar = "workspace-nav".into();
-    let (view, cx) = open_boot(boot, FLOATING, cx);
-    let shown = |cx: &VisualTestContext| {
-        view.read_with(cx, |model, _| {
-            model.extension_sidebar_active() && model.extension_sidebar_shown()
-        })
-    };
-    assert!(view.read_with(cx, |model, _| model.extension_sidebar_active()));
-    assert!(!shown(cx));
-
-    reveal(cx);
-    assert!(shown(cx), "the island presents the extension's webview");
-
-    hover(cx, AWAY);
-    wait(cx, GRACE + SLIDE * 2);
-    assert!(!shown(cx));
-}
-
-#[gpui::test]
 fn the_island_stays_clear_of_a_visible_status_bar(cx: &mut TestAppContext) {
     let (view, cx) = open(FLOATING, cx);
     assert!(view.read_with(cx, |model, _| model.appearance.status_bar_visible));

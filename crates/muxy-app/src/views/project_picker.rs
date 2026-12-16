@@ -10,7 +10,6 @@ use gpui::{
     AnyElement, App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, Render, Subscription,
 };
-use muxy_app_core::extension_link::ExtensionLink;
 use muxy_app_core::session_link::SessionLink;
 use muxy_app_core::{ProjectStatus, ServerId, settings::Keymap};
 use muxy_core::shortcuts::{ShortcutId, ShortcutSettings};
@@ -801,12 +800,12 @@ impl AppModel {
             .server_home_directory(server)
             .map(|home| home.to_string_lossy().into_owned());
         let ready = self.server_ready(server);
-        let client = self.extensions.client(server);
+        let client = self.file_client(server);
         let (Some(home), true, true, Some(client)) = (home, ready, self.confirmed(server), client)
         else {
             self.pending_remote = Some(PendingRemote::new(server, RemoteIntent::Folders(purpose)));
-            if ready && self.extensions.client(server).is_none() {
-                self.extension_client(server, cx);
+            if ready && self.file_client(server).is_none() {
+                self.connect_files(server, cx);
             } else {
                 self.connect_remote_server(server, cx);
             }
@@ -964,7 +963,7 @@ impl AppModel {
         let path = path.to_owned();
         let checked_path = path.clone();
         let checking = folders.clone();
-        let job = self.extensions.reserve_job();
+        let job = self.reserve_file_job();
         picker.read(cx).picker.clone().update(cx, |picker, cx| {
             picker.set_status(PickerStatus::Loading(tr!("Checking folder…")), cx);
         });
@@ -1162,11 +1161,6 @@ impl AppModel {
                             urls.iter().rev().find_map(|url| SessionLink::parse(url))
                         {
                             model.open_session_link(link, cx);
-                        }
-                        if let Some(link) =
-                            urls.iter().rev().find_map(|url| ExtensionLink::parse(url))
-                        {
-                            model.open_extension_link(link.name, cx);
                         }
                         model
                             .pending_folders

@@ -6,7 +6,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use muxy_app_core::extension_link::ExtensionLink;
 use muxy_app_core::session_link::SessionLink;
 use muxy_protocol::ServerPath;
 use muxy_protocol::transport::{LocalListener, LocalStream};
@@ -170,7 +169,7 @@ fn receive(mut stream: LocalStream, opened: &Opened) -> io::Result<()> {
 }
 
 fn app_link(text: &str) -> bool {
-    SessionLink::parse(text).is_some() || ExtensionLink::parse(text).is_some()
+    SessionLink::parse(text).is_some()
 }
 
 fn urls(asked: &[Asked]) -> Vec<String> {
@@ -196,19 +195,11 @@ mod tests {
         .to_link()
     }
 
-    fn store_link() -> String {
-        format!(
-            "{}://extensions/install/git-status",
-            muxy_core::release::Channel::current().url_scheme()
-        )
-    }
-
     #[test]
     fn launch_arguments_open_links_file_urls_and_folders() {
         let folder = crate::test_support::directory();
         let url = reqwest::Url::from_directory_path(&folder).expect("file URL");
         assert_eq!(asked(link(7).into()), Some(Asked::Link(link(7))));
-        assert_eq!(asked(store_link().into()), Some(Asked::Link(store_link())));
         assert_eq!(
             asked(url.to_string().into()),
             Some(Asked::Folder(folder.clone()))
@@ -232,11 +223,7 @@ mod tests {
             .expect("first launch")
             .expect("first launch keeps running");
         let (unused, _) = async_channel::unbounded();
-        let asked = [
-            Asked::Link(link(7)),
-            Asked::Link(store_link()),
-            Asked::Folder(folder.clone()),
-        ];
+        let asked = [Asked::Link(link(7)), Asked::Folder(folder.clone())];
         assert!(
             claim_in(&profile, &asked, &unused, ANSWER)
                 .expect("hand over")
@@ -246,7 +233,6 @@ mod tests {
             urls.recv_blocking().expect("opened"),
             [
                 link(7),
-                store_link(),
                 reqwest::Url::from_file_path(&folder)
                     .expect("file URL")
                     .to_string()

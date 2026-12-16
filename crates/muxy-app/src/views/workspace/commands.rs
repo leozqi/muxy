@@ -12,24 +12,24 @@ use super::{
     AddProject, ApplyLayout, BrowserBack, BrowserCopyUrl, BrowserFocusAddress, BrowserForward,
     BrowserInspect, BrowserOpenExternally, BrowserReload, BrowserZoomIn, BrowserZoomOut,
     BrowserZoomReset, CheckForUpdates, ClearScreen, CloseOtherTabs, ClosePane, CloseTab,
-    CloseTabsToTheLeft, CloseTabsToTheRight, CopyProjectPath, CreateExtension, DecreaseFontSize,
-    DetachTerminal, DockFloatingTerminal, EndAllSessionsAndQuit, EnhancePrompt, EqualizeSplits,
-    ExistingTerminals, Find, FindNext, FindPrevious, FloatPane, FocusNextPane, FocusPaneDown,
-    FocusPaneLeft, FocusPaneRight, FocusPaneUp, FocusPreviousPane, HideApp, HideOthers,
-    IncreaseFontSize, InsertPath, InstallCommandLineTool, ManageExtensions, Minimize,
-    MovePaneToNewTab, MovePaneToNewWindow, MoveTabLeft, MoveTabRight, MoveTabToMainWindow,
-    MoveTabToNewWindow, NavigateBack, NavigateForward, NewBrowserTab, NewHomeTab, NewTab,
-    NewTabInProject, NewTabToTheLeft, NewTabToTheRight, NewWorkspace, NewWorktree, NextProject,
-    NextPrompt, NextTab, OpenAbout, OpenConfiguration, OpenKeyboardShortcuts,
-    OpenProjectInDefaultApp, OpenSettings, PreviousProject, PreviousPrompt, PreviousTab, Quit,
-    ReloadConfiguration, RemoveProject, RenameProject, RenameTab, ResetFontSize, ResetTabTitle,
-    ResizePaneDown, ResizePaneLeft, ResizePaneRight, ResizePaneUp, RevealProject, ScrollToBottom,
-    ScrollToTop, SelectAllInTerminal, SelectCommandOutput, ShowAll,
-    ShowFloatingTerminalInAllProjects, ShowFloatingTerminalInItsProject, ShowServers, ShowTip,
-    ShowWelcomeTour, SplitDown, SplitRight, SwitchProject, SwitchWorkspace, SwitchWorktree,
-    ToggleAgentSessions, ToggleAgentsPanel, ToggleCommandPalette, ToggleComposer,
-    ToggleFloatingTerminals, ToggleFullScreen, ToggleProjectFocus, ToggleSidebar, ToggleStatusBar,
-    ToggleTabPin, ToggleThemePicker, ToggleTopBarButtons, ToggleWorktrees, ToggleZoomPane, Zoom,
+    CloseTabsToTheLeft, CloseTabsToTheRight, CopyProjectPath, DecreaseFontSize, DetachTerminal,
+    DockFloatingTerminal, EndAllSessionsAndQuit, EnhancePrompt, EqualizeSplits, ExistingTerminals,
+    Find, FindNext, FindPrevious, FloatPane, FocusNextPane, FocusPaneDown, FocusPaneLeft,
+    FocusPaneRight, FocusPaneUp, FocusPreviousPane, HideApp, HideOthers, IncreaseFontSize,
+    InsertPath, InstallCommandLineTool, Minimize, MovePaneToNewTab, MovePaneToNewWindow,
+    MoveTabLeft, MoveTabRight, MoveTabToMainWindow, MoveTabToNewWindow, NavigateBack,
+    NavigateForward, NewBrowserTab, NewHomeTab, NewTab, NewTabInProject, NewTabToTheLeft,
+    NewTabToTheRight, NewWorkspace, NewWorktree, NextProject, NextPrompt, NextTab, OpenAbout,
+    OpenConfiguration, OpenKeyboardShortcuts, OpenProjectInDefaultApp, OpenSettings,
+    PreviousProject, PreviousPrompt, PreviousTab, Quit, ReloadConfiguration, RemoveProject,
+    RenameProject, RenameTab, ResetFontSize, ResetTabTitle, ResizePaneDown, ResizePaneLeft,
+    ResizePaneRight, ResizePaneUp, RevealProject, ScrollToBottom, ScrollToTop, SelectAllInTerminal,
+    SelectCommandOutput, ShowAll, ShowFloatingTerminalInAllProjects,
+    ShowFloatingTerminalInItsProject, ShowServers, ShowTip, ShowWelcomeTour, SplitDown, SplitRight,
+    SwitchProject, SwitchWorkspace, SwitchWorktree, ToggleAgentSessions, ToggleAgentsPanel,
+    ToggleCommandPalette, ToggleComposer, ToggleFloatingTerminals, ToggleFullScreen,
+    ToggleProjectFocus, ToggleSidebar, ToggleStatusBar, ToggleTabPin, ToggleThemePicker,
+    ToggleTopBarButtons, ToggleWorktrees, ToggleZoomPane, Zoom,
 };
 use crate::model::AppModel;
 use crate::model::browsers::BrowserAction;
@@ -921,20 +921,6 @@ static COMMANDS: &[CommandDef] = &[
     .available(has_terminal)
     .terminal(|| TerminalAction::ResetFontSize)
     .run(|model, _, cx| model.terminal_action(&TerminalAction::ResetFontSize, cx)),
-    row::<CreateExtension>(
-        ShortcutId::CreateExtension,
-        Label::Key(tr_key!("Create Extension…")),
-    )
-    .keywords("Create Extension new make build agent")
-    .run(|model, _, cx| {
-        model.open_extension_agent(crate::extensions::authoring::AgentTask::Create, cx);
-    }),
-    row::<ManageExtensions>(
-        ShortcutId::ManageExtensions,
-        Label::Key(tr_key!("Manage Extensions")),
-    )
-    .keywords("Manage Extensions settings installed marketplace")
-    .run(AppModel::show_extensions_settings),
     row::<ShowTip>(ShortcutId::ShowTip, Label::Key(tr_key!("Show Muxy Tip")))
         .keywords("Show Muxy Tip Tips")
         .visible(tips_shown)
@@ -1093,49 +1079,6 @@ const RESERVED: [ShortcutId; 9] = [
     ShortcutId::Minimize,
     ShortcutId::Zoom,
 ];
-
-fn extension_rows(model: &AppModel) -> impl Iterator<Item = &'static CommandDef> {
-    COMMANDS.iter().filter(|row| {
-        row.run.is_some()
-            && row.palette != Palette::Hidden
-            && row.shortcut.is_none_or(|id| !RESERVED.contains(&id))
-            && row
-                .feature
-                .is_none_or(|feature| model.capabilities.has_backend(feature))
-    })
-}
-
-pub(crate) fn extension_commands(model: &AppModel) -> Vec<serde_json::Value> {
-    extension_rows(model)
-        .map(|row| {
-            serde_json::json!({
-                "id": row.palette_id,
-                "kind": "app",
-                "title": row.title().to_string(),
-                "enabled": row.available.is_none_or(|available| available(model)),
-                "shortcut": row
-                    .shortcut
-                    .and_then(|id| model.settings.keymap.chord(id))
-                    .map(ToString::to_string),
-            })
-        })
-        .collect()
-}
-
-pub(crate) fn run_extension_command(
-    model: &mut AppModel,
-    id: &str,
-    window: &mut Window,
-    cx: &mut Context<AppModel>,
-) -> Option<Result<(), String>> {
-    let row = extension_rows(model).find(|row| row.palette_id == id)?;
-    if row.available.is_some_and(|available| !available(model)) {
-        return Some(Err(format!("command {id} is not available now")));
-    }
-    let run = row.run?;
-    run(model, window, cx);
-    Some(Ok(()))
-}
 
 pub(crate) fn title(id: ShortcutId) -> SharedString {
     with_id(id).map_or_else(SharedString::default, CommandDef::title)

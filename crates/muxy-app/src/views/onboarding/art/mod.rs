@@ -1,6 +1,5 @@
 mod agents;
 mod composer;
-mod extensions;
 pub(crate) mod kit;
 mod mobile;
 mod projects;
@@ -134,7 +133,6 @@ fn scene(step: Step, frame: &Frame) -> Div {
         Step::Welcome => welcome::scene(frame),
         Step::Server => server::scene(frame),
         Step::Projects => projects::scene(frame),
-        Step::Extensions => extensions::scene(frame),
         Step::Agents => agents::scene(frame),
         Step::Composer => composer::scene(frame),
         Step::Remote => remote::scene(frame),
@@ -148,7 +146,6 @@ fn still_time(step: Step) -> f32 {
         Step::Welcome => welcome::STILL,
         Step::Server => server::STILL,
         Step::Projects => projects::STILL,
-        Step::Extensions => extensions::STILL,
         Step::Agents => agents::STILL,
         Step::Composer => composer::STILL,
         Step::Remote => remote::STILL,
@@ -166,7 +163,6 @@ fn description(step: Step) -> gpui::SharedString {
             )
         }
         Step::Projects => tr!("A sidebar of projects with their worktrees."),
-        Step::Extensions => tr!("File and Git panels sliding in beside a terminal."),
         Step::Agents => tr!("AI agents working, waiting for you, and done."),
         Step::Composer => tr!("The composer open over two terminals, with a prompt being written."),
         Step::Remote => tr!("This computer connected to remote servers over SSH."),

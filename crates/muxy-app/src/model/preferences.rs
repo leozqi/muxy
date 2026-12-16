@@ -5,7 +5,6 @@ use muxy_ui::tr;
 
 use super::{AppModel, Overlay, Quitting};
 use crate::boot::Work;
-use crate::views::settings::extensions::ExtensionsView;
 use crate::views::settings::tab::SettingsTab;
 use crate::views::settings::{SettingsView, Snapshot};
 
@@ -19,8 +18,6 @@ pub(crate) enum Change {
     Theme(bool, String),
     Sidebar(bool),
     SidebarAutoHide(bool),
-    ExtensionSidebar(String),
-    Language(String),
     Worktrees(WorktreeToggle, bool),
     SidebarCollapsedStyle(muxy_app_core::settings::SidebarCollapsedStyle),
     InterfaceSize(muxy_app_core::settings::InterfaceSize),
@@ -160,45 +157,6 @@ impl AppModel {
         self.show_settings(window, cx);
     }
 
-    pub(crate) fn show_extensions_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.show_settings(window, cx) {
-            return;
-        }
-        if let Some(settings) = &self.settings_tab {
-            settings.view.update(cx, SettingsView::show_extensions);
-        }
-    }
-
-    pub(crate) fn open_extension_link(&self, name: String, cx: &mut Context<Self>) {
-        let window = self.window;
-        let model = cx.weak_entity();
-        cx.defer(move |cx| {
-            let extensions = window.update(cx, |_, window, cx| {
-                model
-                    .update(cx, |model, cx| model.show_extensions_page(window, cx))
-                    .ok()
-                    .flatten()
-            });
-            if let Ok(Some(extensions)) = extensions {
-                extensions.update(cx, |view, cx| view.open_listing(name, cx));
-            }
-        });
-    }
-
-    fn show_extensions_page(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<Entity<ExtensionsView>> {
-        if !self.show_settings(window, cx) {
-            return None;
-        }
-        self.settings_tab.as_ref()?.view.update(cx, |view, cx| {
-            view.show_extensions(cx);
-            view.extensions.clone()
-        })
-    }
-
     pub(crate) fn show_about_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.show_settings(window, cx) {
             return;
@@ -271,7 +229,6 @@ impl AppModel {
             Category::RemoteServers => self.show_servers_settings(window, cx),
             Category::LocalServer => self.show_local_server_settings(window, cx),
             Category::Clients => self.show_clients_settings(window, cx),
-            Category::Extensions => self.show_extensions_settings(window, cx),
             Category::About => self.show_about_settings(window, cx),
             category => {
                 if !self.show_settings(window, cx) {
@@ -339,15 +296,6 @@ impl AppModel {
         self.browsers.import_sources = Self::browser_import_sources();
         let snapshot = self.preferences_snapshot();
         self.refresh_theme(cx);
-        let model = cx.weak_entity();
-        let extensions = cx.new(|cx| {
-            ExtensionsView::new(
-                model,
-                self.theme.clone(),
-                crate::views::settings::content_metrics(self.metrics),
-                cx,
-            )
-        });
         let servers = crate::views::cached::CachedView::new(
             |model, _, cx| crate::views::servers_page::render(model, cx),
             cx,
@@ -358,7 +306,6 @@ impl AppModel {
         );
         let view = cx.new(|cx| {
             let mut view = SettingsView::new(snapshot, self.theme.clone(), self.metrics, cx);
-            view.extensions = Some(extensions);
             view.servers = Some(servers);
             view.clients = Some(clients);
             view.set_backup_pending(self.path.with_file_name("pending-import.muxy").exists());
@@ -433,11 +380,7 @@ impl AppModel {
                 .iter()
                 .map(|provider| provider.id)
                 .collect(),
-            extensions_loaded: self.extensions_loaded(),
-            sidebars: self.extension_sidebars(),
-            file_openers: self.extension_file_openers(),
-            languages: self.app_languages(),
-            extension_shortcuts: self.extension_shortcuts(),
+            file_openers: Vec::new(),
             browser_profiles: self.settings_browser_profiles(),
             browser_sources: self
                 .browsers
@@ -714,14 +657,6 @@ impl AppModel {
                 }
                 settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
             }
-            Change::ExtensionSidebar(owner) => {
-                settings.appearance.extension_sidebar = owner;
-                settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
-            }
-            Change::Language(selection) => {
-                settings.appearance.language = selection;
-                settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
-            }
             Change::StatusBar(value) => {
                 settings.appearance.status_bar_visible = value;
                 settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
@@ -857,11 +792,6 @@ impl AppModel {
                     if let Some(conflict) = self.custom_shortcut_conflict(&id, chord) {
                         return Err(conflict.into());
                     }
-                    if (id.starts_with("extension.") || id.starts_with("command."))
-                        && let Some(conflict) = self.extension_shortcut_conflict(&id, chord)
-                    {
-                        return Err(conflict.into());
-                    }
                 }
                 settings.keymap = settings.keymap.with_binding(&id, chord)?;
                 settings.validate_command_shortcuts(&self.terminal)?;
@@ -960,21 +890,17 @@ impl AppModel {
             || self.appearance.dark_theme != settings.appearance.dark_theme
             || self.appearance.light_theme != settings.appearance.light_theme
             || self.appearance.interface_size != settings.appearance.interface_size;
-        let language_changed = self.appearance.language != settings.appearance.language;
         self.appearance = settings.appearance.clone();
         self.settings = settings;
         self.sync_agents_panel(cx);
         self.sync_agent_sessions(cx);
         self.filter_agent_sessions(cx);
-        self.invalidate_webview_shortcuts();
+        self.invalidate_browser_shortcuts();
         if bindings_changed {
-            self.bind_extension_keys(cx);
+            self.bind_command_keys(cx);
         }
         if theme_changed {
             self.refresh_theme(cx);
-        }
-        if language_changed {
-            self.sync_language(cx);
         }
         for pane in self.grids.values() {
             pane.view.update(cx, |pane, cx| {
@@ -1516,8 +1442,6 @@ fn change_id(change: &Change) -> &str {
         Change::Theme(true, _) => "dark-theme",
         Change::Sidebar(_) => "sidebar",
         Change::SidebarAutoHide(_) => "sidebar-auto-hide",
-        Change::ExtensionSidebar(_) => "extension-sidebar",
-        Change::Language(_) => "app-language",
         Change::Worktrees(toggle, _) => toggle.id(),
         Change::AgentsPanelOption(toggle, _) => toggle.id(),
         Change::SidebarCollapsedStyle(_) => "sidebar-collapsed-style",

@@ -6,7 +6,6 @@ pub(crate) mod browser;
 mod catalog;
 mod commands;
 mod composer;
-pub(crate) mod extensions;
 mod files;
 mod keyboard;
 mod layout;
@@ -68,13 +67,12 @@ pub(crate) enum Category {
     LocalServer,
     RemoteServers,
     Clients,
-    Extensions,
     Backup,
     About,
 }
 
 impl Category {
-    pub(crate) const ALL: [Self; 15] = [
+    pub(crate) const ALL: [Self; 14] = [
         Self::General,
         Self::QuickTerminal,
         Self::Composer,
@@ -86,7 +84,6 @@ impl Category {
         Self::LocalServer,
         Self::RemoteServers,
         Self::Clients,
-        Self::Extensions,
         Self::Ai,
         Self::Backup,
         Self::About,
@@ -106,7 +103,6 @@ impl Category {
             Self::LocalServer => tr_key!("Local Server"),
             Self::RemoteServers => tr_key!("Remote Servers"),
             Self::Clients => tr_key!("Clients"),
-            Self::Extensions => tr_key!("Extensions"),
             Self::Backup => tr_key!("Backup & Restore"),
             Self::About => tr_key!("About"),
         }
@@ -123,13 +119,11 @@ pub(crate) enum SettingsEvent {
     ServerControl { restart: bool },
     OpenLoginItems,
     ReadServer,
-    CheckExtensionUpdates,
     CheckForUpdates,
     Connect,
     OpenConfiguration(&'static str),
     DismissProblem,
     ShowWelcomeTour,
-    AskAgent,
 }
 
 #[derive(Clone)]
@@ -144,11 +138,7 @@ pub(crate) struct Snapshot {
     pub(crate) server_update: Option<String>,
     pub(crate) pending_server_fields: HashSet<String>,
     pub(crate) ai_installed: Vec<&'static str>,
-    pub(crate) extensions_loaded: bool,
-    pub(crate) sidebars: Vec<(String, String)>,
     pub(crate) file_openers: Vec<muxy_app_core::opener::FileHandler>,
-    pub(crate) languages: Vec<(String, String)>,
-    pub(crate) extension_shortcuts: Vec<crate::model::extensions::ExtensionShortcut>,
     pub(crate) browser_profiles: Vec<browser::Profile>,
     pub(crate) browser_sources: Vec<(String, bool)>,
 }
@@ -157,7 +147,6 @@ pub(crate) struct SettingsView {
     backup_busy: bool,
     backup_import: Option<crate::backup::PreparedImport>,
     backup_status: String,
-    pub(crate) extensions: Option<Entity<extensions::ExtensionsView>>,
     pub(crate) servers: Option<Entity<super::cached::CachedView<crate::model::AppModel>>>,
     pub(crate) clients: Option<Entity<super::cached::CachedView<crate::model::AppModel>>>,
     navigation_view: Entity<super::cached::CachedView<Self>>,
@@ -264,7 +253,6 @@ impl SettingsView {
             backup_busy: false,
             backup_import: None,
             backup_status: String::new(),
-            extensions: None,
             servers: None,
             clients: None,
             navigation_view: super::cached::CachedView::new(
@@ -309,9 +297,7 @@ impl SettingsView {
                 PickerKind::AiProvider(crate::repository_actions::Action::Commit),
                 PickerKind::AiProvider(crate::repository_actions::Action::CreatePullRequest),
                 PickerKind::PromptProvider,
-                PickerKind::ExtensionSidebar,
                 PickerKind::FileOpener,
-                PickerKind::AppLanguage,
             ]
             .into_iter()
             .chain(pickers::FontSlot::ALL.map(PickerKind::Font))
@@ -405,11 +391,6 @@ impl SettingsView {
         }
         self.layout_metrics = layout_metrics;
         self.metrics = content_metrics(layout_metrics);
-        if let Some(extensions) = &self.extensions {
-            extensions.update(cx, |view, cx| {
-                view.sync_appearance(self.theme.clone(), self.metrics, cx);
-            });
-        }
         let style = InputStyle::field(&self.theme, &self.metrics);
         self.search
             .update(cx, |input, cx| input.set_style(style, cx));
@@ -581,27 +562,12 @@ impl SettingsView {
         }
     }
 
-    fn browse_languages(&mut self, cx: &mut Context<Self>) {
-        self.show_extensions(cx);
-        if let Some(extensions) = &self.extensions {
-            extensions.update(cx, extensions::ExtensionsView::browse_languages);
-        }
-    }
-
     pub(crate) fn show_browser(&mut self, cx: &mut Context<Self>) {
         self.category = Category::Browser;
         self.section = None;
         self.query.clear();
         self.results.reset();
         self.search.update(cx, |input, cx| input.set_text("", cx));
-        cx.notify();
-    }
-
-    pub(crate) fn show_extensions(&mut self, cx: &mut Context<Self>) {
-        self.category = Category::Extensions;
-        self.query.clear();
-        self.search.update(cx, |input, cx| input.set_text("", cx));
-        cx.emit(SettingsEvent::CheckExtensionUpdates);
         cx.notify();
     }
 
@@ -1032,9 +998,7 @@ mod tests {
                 PickerKind::AiProvider(crate::repository_actions::Action::Commit),
                 PickerKind::AiProvider(crate::repository_actions::Action::CreatePullRequest),
                 PickerKind::PromptProvider,
-                PickerKind::ExtensionSidebar,
                 PickerKind::FileOpener,
-                PickerKind::AppLanguage,
             ])
             .map(PickerKind::id);
         let padding = [

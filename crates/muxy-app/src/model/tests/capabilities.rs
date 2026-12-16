@@ -2,7 +2,6 @@ use super::*;
 use crate::model::preferences::{Change, ComposerToggle};
 use muxy_app_core::composer::submission::ImageSubmissionStrategy;
 use muxy_app_core::settings::Settings;
-use muxy_app_core::webview::WebviewDescriptor;
 use muxy_core::capability::{Capability, Feature};
 use muxy_core::shortcuts::ShortcutId;
 
@@ -95,14 +94,7 @@ fn commands_without_a_backend_report_why_and_start_nothing(cx: &mut TestAppConte
     let (view, cx) = cx.add_window_view(|window, cx| AppModel::new(boot, window, cx));
     view.update_in(cx, |model, _, cx| {
         model.new_tab(cx);
-        without(
-            model,
-            &[
-                Feature::QuickTerminal,
-                Feature::CommandLineTool,
-                Feature::ExtensionWebviews,
-            ],
-        );
+        without(model, &[Feature::QuickTerminal, Feature::CommandLineTool]);
         let tabs = first_project(&model.state).tabs.len();
         let _ = requests.try_iter().count();
 
@@ -115,20 +107,6 @@ fn commands_without_a_backend_report_why_and_start_nothing(cx: &mut TestAppConte
         model.install_command_line(cx);
         assert_eq!(model.error, Some(reason(Feature::CommandLineTool)));
 
-        assert_eq!(
-            model
-                .open_webview_tab(
-                    WebviewDescriptor {
-                        owner: "viewer".into(),
-                        kind: "page".into(),
-                        data: serde_json::Value::Null,
-                    },
-                    false,
-                    cx,
-                )
-                .err(),
-            Some(reason(Feature::ExtensionWebviews))
-        );
         assert_eq!(first_project(&model.state).tabs.len(), tabs);
         assert_eq!(requests.try_iter().count(), 0);
     });
@@ -163,8 +141,6 @@ fn browser_tabs_and_remote_servers_without_a_backend_report_why(cx: &mut TestApp
 fn windows_reports_why_each_missing_feature_is_unavailable() {
     let backends = crate::model::capabilities::backends();
     for feature in [
-        Feature::ExtensionScripts,
-        Feature::ExtensionWebviews,
         Feature::QuickTerminal,
         Feature::ClipboardImages,
         Feature::CommandLineTool,

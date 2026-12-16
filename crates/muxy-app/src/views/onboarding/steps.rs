@@ -16,7 +16,7 @@ use muxy_ui::tr;
 use super::art::kit::units;
 use super::art::{STORE_QR_MODULE, chord_text, key_caps};
 use crate::model::AppModel;
-use crate::model::onboarding::{APP_STORE_URL, Offer, OfferState, PLAY_STORE_URL, Step};
+use crate::model::onboarding::{APP_STORE_URL, PLAY_STORE_URL, Step};
 
 pub(super) fn body(
     step: Step,
@@ -28,7 +28,6 @@ pub(super) fn body(
         Step::Welcome => welcome(model),
         Step::Server => server(model),
         Step::Projects => projects(model, cx),
-        Step::Extensions => extensions(model, cx),
         Step::Agents => agents(model),
         Step::Composer => composer(model),
         Step::Remote => remote(model, cx),
@@ -183,7 +182,7 @@ fn welcome(model: &AppModel) -> Div {
                 point(
                     Icon::Puzzle,
                     tr!("Set up the essentials"),
-                    tr!("Add a project and the extensions most people start with."),
+                    tr!("Add a project to organize your sessions."),
                     model,
                 ),
                 point(
@@ -292,198 +291,6 @@ fn projects(model: &AppModel, cx: &mut Context<AppModel>) -> Div {
             ],
             model,
         ))
-}
-
-fn extensions(model: &AppModel, cx: &mut Context<AppModel>) -> Div {
-    let m = model.metrics;
-    let unavailable = model
-        .onboarding
-        .offers
-        .iter()
-        .any(|offer| matches!(offer.state, OfferState::Unavailable(_)));
-    let all_enabled = model
-        .onboarding
-        .offers
-        .iter()
-        .all(|offer| model.extensions.registry.enabled(offer.name).is_some());
-    let to_install = model.offers_to_install();
-    let installing = model.onboarding.installing();
-    let label = if installing {
-        tr!("Installing…")
-    } else {
-        tr!("Install & Enable")
-    };
-    let button = controls::Button::primary(&label).enabled(to_install > 0);
-    column(model)
-        .gap(m.spacing7())
-        .child(intro(
-            tr!("Add the essentials"),
-            tr!("Most people start with these two. Find more anytime in Settings → Extensions."),
-            model,
-        ))
-        .child(
-            div().flex().flex_col().gap(m.spacing4()).children(
-                (0..model.onboarding.offers.len()).map(|index| offer_card(index, model, cx)),
-            ),
-        )
-        .child(
-            div()
-                .text_size(m.font_caption())
-                .line_height(m.scaled(14.0))
-                .text_color(model.theme.fg_muted)
-                .child(tr!(
-                    "Commands and file or Git changes ask for permission when used."
-                )),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(m.spacing4())
-                .when(!all_enabled, |row| {
-                    row.child(action(
-                        "onboarding-install",
-                        button,
-                        model,
-                        cx.listener(|model, _, _, cx| model.install_offers(cx)),
-                    ))
-                })
-                .when(unavailable, |row| {
-                    row.child(action(
-                        "onboarding-retry",
-                        controls::Button::secondary(&tr!("Try Again")),
-                        model,
-                        cx.listener(|model, _, _, cx| model.retry_offers(cx)),
-                    ))
-                }),
-        )
-}
-
-fn offer_card(index: usize, model: &AppModel, cx: &mut Context<AppModel>) -> AnyElement {
-    let m = model.metrics;
-    let theme = &model.theme;
-    let Some(offer) = model.onboarding.offers.get(index) else {
-        return div().into_any_element();
-    };
-    let name = offer.name;
-    let (icon, title, summary) = if name == "files" {
-        (
-            Icon::Folder,
-            tr!("Files"),
-            tr!("Browse and open your project's files beside your terminals."),
-        )
-    } else {
-        (
-            Icon::GitBranch,
-            tr!("Git"),
-            tr!("Stage, commit, and manage pull requests in a Source Control panel."),
-        )
-    };
-    let enabled = model.extensions.registry.enabled(name).is_some();
-    let permissions = offer.details.as_ref().map(|details| {
-        details.permissions.as_ref().map_or_else(
-            || tr!("The marketplace did not list this extension's permissions."),
-            |permissions| {
-                if permissions.is_empty() {
-                    tr!("No permissions requested.")
-                } else {
-                    let list = permissions
-                        .iter()
-                        .map(String::as_str)
-                        .collect::<Vec<_>>()
-                        .join(" · ");
-                    tr!("Asks for: %@", list)
-                }
-            },
-        )
-    });
-    let trailing = offer_control(offer, &title, enabled, model, cx);
-    let error = match &offer.state {
-        OfferState::Failed(error) | OfferState::Unavailable(error) => Some(error.clone()),
-        _ => None,
-    };
-    div()
-        .debug_selector(move || format!("onboarding-offer-card-{name}"))
-        .flex()
-        .flex_col()
-        .gap(m.spacing3())
-        .p(m.spacing6())
-        .rounded(m.radius_lg())
-        .border_1()
-        .border_color(theme.border)
-        .bg(theme.sunken())
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(m.spacing5())
-                .child(IconGlyph::new(icon, m.icon_lg(), theme.accent))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(0.0))
-                        .text_size(m.font_emphasis())
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.fg)
-                        .child(title),
-                )
-                .child(div().flex_none().child(trailing)),
-        )
-        .child(
-            div()
-                .text_size(m.font_footnote())
-                .line_height(m.scaled(15.0))
-                .text_color(theme.fg_muted)
-                .child(summary),
-        )
-        .children(permissions.map(|permissions| {
-            div()
-                .text_size(m.font_caption())
-                .line_height(m.scaled(14.0))
-                .text_color(theme.fg_muted)
-                .child(permissions)
-        }))
-        .children(error.map(|error| problem(error.into(), model)))
-        .into_any_element()
-}
-
-fn offer_control(
-    offer: &Offer,
-    title: &SharedString,
-    enabled: bool,
-    model: &AppModel,
-    cx: &mut Context<AppModel>,
-) -> AnyElement {
-    let m = model.metrics;
-    let name = offer.name;
-    if enabled {
-        return confirmation(tr!("Enabled"), model).into_any_element();
-    }
-    let label = match offer.state {
-        OfferState::Loading => tr!("Loading…"),
-        OfferState::Queued => tr!("Waiting…"),
-        OfferState::Installing => tr!("Installing…"),
-        OfferState::Enabling => tr!("Enabling…"),
-        _ => {
-            let style = Style {
-                theme: &model.theme,
-                metrics: &m,
-            };
-            return controls::checkbox(
-                style,
-                &format!("onboarding-offer-{name}"),
-                &tr!("Install %@", title.as_str()),
-                offer.selected,
-                false,
-                cx.listener(move |model, _, _, cx| model.toggle_offer(name, cx)),
-            );
-        }
-    };
-    div()
-        .text_size(m.font_footnote())
-        .text_color(model.theme.fg_muted)
-        .child(label)
-        .into_any_element()
 }
 
 fn agents(model: &AppModel) -> Div {

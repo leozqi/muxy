@@ -251,9 +251,7 @@ impl SettingsTab {
             super::PickerKind::PromptProvider => {
                 self.open_provider_picker(None, request, window, cx);
             }
-            super::PickerKind::ExtensionSidebar => self.open_sidebar_picker(request, window, cx),
             super::PickerKind::FileOpener => self.open_file_opener_picker(request, window, cx),
-            super::PickerKind::AppLanguage => self.open_app_language_picker(request, window, cx),
         }
         cx.notify();
     }
@@ -292,62 +290,6 @@ impl SettingsTab {
                 PickerEvent::Confirmed(selection) => {
                     root.view.update(cx, |view, cx| {
                         view.choose_terminal_option(id, &selection.id, cx);
-                    });
-                    root.dismiss_overlay(window, cx);
-                }
-                PickerEvent::Dismissed => root.dismiss_overlay(window, cx),
-                _ => (),
-            },
-        ));
-        picker.focus_handle(cx).focus(window);
-        self.overlay = Some(SettingsOverlay::Providers {
-            picker,
-            source: request,
-        });
-    }
-
-    fn open_sidebar_picker(
-        &mut self,
-        request: PickerRequest,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let view = self.view.read(cx);
-        let current = view.snapshot.settings.appearance.extension_sidebar.clone();
-        let mut sidebars = vec![(String::new(), tr!("Built-in").to_string())];
-        sidebars.extend(view.snapshot.sidebars.iter().cloned());
-        let unavailable = !sidebars.iter().any(|(id, _)| *id == current);
-        if unavailable {
-            let label = super::appearance::sidebar_label(&view.snapshot, &current);
-            sidebars.push((current.clone(), label));
-        }
-        let (theme, metrics) = (view.theme.clone(), view.metrics);
-        let picker = cx.new(|cx| {
-            Picker::new(
-                PickerConfig::popover("extension-sidebar", tr!("Search sidebars…")),
-                theme,
-                metrics,
-                cx,
-            )
-        });
-        let items = sidebars
-            .into_iter()
-            .map(|(id, label)| {
-                let disabled = unavailable && id == current;
-                let mut row = PickerRow::new(id.clone(), label);
-                row.current = id == current;
-                PickerItem::Row(row).disabled(disabled)
-            })
-            .collect();
-        picker.update(cx, |picker, cx| picker.set_items(items, cx));
-        self.overlay_subscription = Some(cx.subscribe_in(
-            &picker,
-            window,
-            move |root, _, event, window, cx| match event {
-                PickerEvent::Confirmed(selection) => {
-                    let owner = selection.id.to_string();
-                    let _ = root.model.update(cx, |model, cx| {
-                        model.change_preference(Change::ExtensionSidebar(owner), cx);
                     });
                     root.dismiss_overlay(window, cx);
                 }
@@ -430,62 +372,6 @@ impl SettingsTab {
                             editor.rule.opener = opener;
                         }
                         cx.notify();
-                    });
-                    root.dismiss_overlay(window, cx);
-                }
-                PickerEvent::Dismissed => root.dismiss_overlay(window, cx),
-                _ => (),
-            },
-        ));
-        picker.focus_handle(cx).focus(window);
-        self.overlay = Some(SettingsOverlay::Providers {
-            picker,
-            source: request,
-        });
-    }
-
-    fn open_app_language_picker(
-        &mut self,
-        request: PickerRequest,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let view = self.view.read(cx);
-        let current = view.snapshot.settings.appearance.language.clone();
-        let mut languages = vec![(String::new(), tr!("English").to_string())];
-        languages.extend(view.snapshot.languages.iter().cloned());
-        let unavailable = !languages.iter().any(|(id, _)| *id == current);
-        if unavailable {
-            let label = super::appearance::language_label(&view.snapshot, &current);
-            languages.push((current.clone(), label));
-        }
-        let (theme, metrics) = (view.theme.clone(), view.metrics);
-        let picker = cx.new(|cx| {
-            Picker::new(
-                PickerConfig::popover("app-language", tr!("Search languages…")),
-                theme,
-                metrics,
-                cx,
-            )
-        });
-        let items = languages
-            .into_iter()
-            .map(|(id, label)| {
-                let disabled = unavailable && id == current;
-                let mut row = PickerRow::new(id.clone(), label);
-                row.current = id == current;
-                PickerItem::Row(row).disabled(disabled)
-            })
-            .collect();
-        picker.update(cx, |picker, cx| picker.set_items(items, cx));
-        self.overlay_subscription = Some(cx.subscribe_in(
-            &picker,
-            window,
-            move |root, _, event, window, cx| match event {
-                PickerEvent::Confirmed(selection) => {
-                    let language = selection.id.to_string();
-                    let _ = root.model.update(cx, |model, cx| {
-                        model.change_preference(Change::Language(language), cx);
                     });
                     root.dismiss_overlay(window, cx);
                 }
@@ -672,9 +558,6 @@ impl SettingsTab {
             SettingsEvent::ReadServer => {
                 let _ = self.model.update(cx, AppModel::read_server_settings);
             }
-            SettingsEvent::CheckExtensionUpdates => {
-                let _ = self.model.update(cx, AppModel::check_extension_updates);
-            }
             SettingsEvent::CheckForUpdates => {
                 let _ = self
                     .model
@@ -691,9 +574,6 @@ impl SettingsTab {
             }
             SettingsEvent::ShowWelcomeTour => {
                 let _ = self.model.update(cx, AppModel::open_onboarding);
-            }
-            SettingsEvent::AskAgent => {
-                let _ = self.model.update(cx, AppModel::open_settings_agent);
             }
         }
     }

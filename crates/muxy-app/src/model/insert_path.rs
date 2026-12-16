@@ -36,10 +36,10 @@ impl AppModel {
         let name = self.server_label(server);
         let list = if !self.ready(server) {
             Err(tr!("%@ isn't connected.", &name).to_string())
-        } else if let Some(client) = self.extensions.client(server) {
+        } else if let Some(client) = self.file_client(server) {
             Ok(lister(client, name))
         } else {
-            self.extension_client(server, cx);
+            self.connect_files(server, cx);
             Err(tr!("Still connecting to %@. Try again in a moment.", &name).to_string())
         };
         let recents = if self.settings.panes.insert_path_recents {

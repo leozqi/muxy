@@ -10,11 +10,7 @@ use crate::model::AppModel;
 pub(crate) enum Overlay {
     Updates,
     Server,
-    Webview,
-    Popover,
-    Native(Entity<super::native_modal::NativeModal>),
     Commands(super::command_palette::Palette),
-    FileOpener(Box<super::file_opener::FileChooser>),
     Git(super::git::GitPicker),
     GitForm(Box<super::git::Form>),
     AiProvider(super::git::AiProviderMenu),
@@ -35,7 +31,6 @@ pub(crate) enum Overlay {
     Password(Box<super::remote_servers::PasswordPrompt>),
     Proxy(Box<super::proxy::ProxyForm>),
     Onboarding,
-    ExtensionAgent(super::extension_agent::ExtensionAgentPicker),
 }
 
 pub(crate) trait OverlayView {
@@ -98,11 +93,7 @@ impl Overlay {
         match self {
             Self::Updates => &super::updates::UpdatesPopover,
             Self::Server => &super::server_status::ServerPopover,
-            Self::Webview => &super::webview::modal::WebviewModal,
-            Self::Popover => &super::webview::popover::ExtensionPopover,
-            Self::Native(modal) => modal,
             Self::Commands(palette) => palette,
-            Self::FileOpener(chooser) => chooser.as_ref(),
             Self::Git(picker) => picker,
             Self::GitForm(form) => form.as_ref(),
             Self::AiProvider(menu) => menu,
@@ -123,7 +114,6 @@ impl Overlay {
             Self::Password(prompt) => prompt.as_ref(),
             Self::Proxy(form) => form.as_ref(),
             Self::Onboarding => &super::onboarding::OnboardingModal,
-            Self::ExtensionAgent(picker) => picker,
         }
     }
 

@@ -147,30 +147,6 @@ pub(crate) fn sidebar(model: &AppModel, window: &Window, cx: &mut Context<AppMod
         window.window_handle().window_id(),
         super::move_drag::Owner::Sidebar,
     );
-    if model.extension_sidebar_active() {
-        return div()
-            .debug_selector(|| "workspace-sidebar".into())
-            .flex()
-            .flex_col()
-            .flex_none()
-            .w(px(model.sidebar_panel_width()))
-            .h_full()
-            .min_h(px(0.0))
-            .bg(model.sidebar_background())
-            .map(|sidebar| super::titlebar::top_corners(sidebar, window, true, false))
-            .child(div().h(top_inset(model)).flex_none())
-            .children(model.webviews.sidebar.as_ref().map(|sidebar| {
-                div()
-                    .flex()
-                    .flex_1()
-                    .min_h(px(0.0))
-                    .when(model.sidebar_peeking(), |surface| {
-                        surface.pt(m.spacing3()).pb(m.radius_xl())
-                    })
-                    .child(sidebar.surface.view.clone())
-            }))
-            .into_any_element();
-    }
     let header = header(model, cx);
     let contents = project_list(model, cx);
     div()
@@ -229,7 +205,6 @@ fn footer(model: &AppModel, cx: &mut Context<AppModel>) -> AnyElement {
         .when(model.appearance.sidebar_expanded, |footer| {
             footer.child(div().flex_1())
         })
-        .child(extensions_button(model, cx))
         .when(model.supports(Feature::SshRemotes), |footer| {
             footer.child(super::remote_servers::section(model, cx))
         })
@@ -327,41 +302,6 @@ pub(super) fn footer_icon(
                 .top(-m.spacing1())
                 .right(-m.spacing1())
         }))
-}
-
-fn extensions_button(model: &AppModel, cx: &mut Context<AppModel>) -> AnyElement {
-    const ID: &str = "sidebar-extensions";
-    let theme = &model.theme;
-    let name = tr!("Extensions");
-    let label = match model.extension_update_count() {
-        0 => name.to_string(),
-        1 => format!("{name} · {}", tr!("1 update available")),
-        count => format!("{name} · {}", tr!("%lld updates available", count)),
-    };
-    let dot =
-        (model.extension_update_count() > 0).then_some(("sidebar-extensions-dot", theme.accent));
-    let anchor = model.extensions_anchor.clone();
-    let open = model.menu_rises_from(&anchor);
-    let tooltip = muxy_ui::components::tooltip(label.clone(), theme);
-    footer_control(ID, &label.into(), model)
-        .when(!open, |button| button.tooltip(tooltip))
-        .aria_expanded(open)
-        .when(open, |button| button.bg(theme.hover))
-        .button_interaction(cx.listener(|model, _, window, cx| {
-            model.open_extensions_menu(window, cx);
-        }))
-        .child(
-            canvas(
-                move |bounds, _, _| anchor.set(Some(bounds)),
-                |_, (), _, _| {},
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full(),
-        )
-        .child(footer_icon(ID, Icon::Puzzle, theme.fg_muted, dot, model))
-        .into_any_element()
 }
 
 fn settings_button(model: &AppModel, cx: &mut Context<AppModel>) -> AnyElement {
@@ -480,28 +420,6 @@ pub(super) fn describe(
 }
 
 impl AppModel {
-    pub(crate) fn open_extensions_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let manage = tr!("Manage Extensions");
-        let manage = match self.extension_update_count() {
-            0 => manage.to_string(),
-            1 => format!("{manage} · {}", tr!("1 update available")),
-            count => format!("{manage} · {}", tr!("%lld updates available", count)),
-        };
-        let items = vec![
-            Item::action(tr!("Create Extension…"), Command::CreateExtension),
-            Item::action(manage, Command::ManageExtensions),
-        ];
-        let anchor = self.extensions_anchor.get();
-        let position = anchor.map_or_else(
-            || gpui::point(self.metrics.scaled(8.0), self.metrics.scaled(40.0)),
-            |anchor| anchor.bottom_left(),
-        );
-        self.open_menu(items, position, window, cx);
-        if let Some(Overlay::Menu(menu)) = &mut self.overlay {
-            menu.rises_from = anchor;
-        }
-    }
-
     pub(crate) fn menu_rises_from(&self, anchor: &muxy_ui::popover::PopoverAnchor) -> bool {
         matches!(
             &self.overlay,
@@ -558,7 +476,7 @@ impl AppModel {
     }
 
     pub(crate) fn sidebar_footer_shown(&self) -> bool {
-        self.sidebar_width() > 0.0 && !self.extension_sidebar_active()
+        self.sidebar_width() > 0.0
     }
 
     pub(crate) fn choose_project_source(
