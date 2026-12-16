@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use muxy_app_core::browser::api::{Request, encode_reply};
+use muxy_app_core::app_api::{Request, encode_reply};
 use muxy_protocol::transport::{LocalListener, LocalStream};
 use serde_json::Value;
 
@@ -38,7 +38,7 @@ pub(crate) fn listen(path: &Path) -> io::Result<(AppSocket, async_channel::Recei
     if LocalStream::connect(path).is_ok() {
         return Err(io::Error::new(
             io::ErrorKind::AddrInUse,
-            "another Muxy app answers browser commands",
+            "another Muxy app answers desktop commands",
         ));
     }
     let _ = std::fs::remove_file(path);

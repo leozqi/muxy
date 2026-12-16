@@ -2,8 +2,8 @@ use std::convert::Infallible;
 
 use super::{AppModel, ConnectionState, Overlay, Work};
 use gpui::Context;
-use muxy_app_core::browser::api;
-use muxy_app_core::browser::automation::{Args, flag, string};
+use muxy_app_core::app_api as api;
+use muxy_app_core::app_api::{Args, flag, string};
 use muxy_app_core::{AppError, LocalCatalog, PaneId, ServerId};
 use muxy_client::ClientError;
 use muxy_protocol::{CatalogPage, ErrorCode, OperationId, ProjectId, ProjectMutation, SessionId};

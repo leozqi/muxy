@@ -5,7 +5,6 @@ pub(crate) mod agents_panel;
 pub(crate) mod ai;
 mod background;
 pub(crate) mod banners;
-pub(crate) mod browsers;
 pub(crate) mod capabilities;
 mod catalog;
 mod client_access;
@@ -140,7 +139,7 @@ pub(crate) struct AppModel {
     next_file_job: u64,
     pub(crate) sidebar_view: Entity<crate::views::cached::CachedView<Self>>,
     pub(crate) webviews: webviews::Webviews,
-    pub(crate) browsers: browsers::Browsers,
+    app_socket: Option<crate::app_socket::AppSocket>,
     pub(crate) panels: muxy_ui::panel::PanelHost,
     pub(crate) floating: floating::Floating,
     pub(crate) composer: composer::ComposerRuntime,
@@ -253,6 +252,52 @@ pub(crate) struct AppModel {
 }
 
 impl AppModel {
+    pub(crate) fn start_app_socket(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let path = muxy_app_core::app_api::socket_path(
+            self.path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new(".")),
+        );
+        let (socket, requests) = match crate::app_socket::listen(&path) {
+            Ok(listening) => listening,
+            Err(error) => {
+                crate::diagnostics::event("app.socket", format_args!("error={error}"));
+                return;
+            }
+        };
+        self.app_socket = Some(socket);
+        cx.spawn_in(window, async move |model, cx| {
+            while let Ok(incoming) = requests.recv().await {
+                let verb = incoming.request.verb.clone();
+                let shows_session = verb == "session.show";
+                let reloads_settings = verb == "settings.reload";
+                if !shows_session && !reloads_settings {
+                    incoming.reply(Err(format!("unknown command {verb}")));
+                    continue;
+                }
+                let args = incoming.request.args.clone();
+                let Ok(reply) = model.update_in(cx, |model, _, cx| {
+                    if shows_session {
+                        Task::ready(model.show_session(&args, cx))
+                    } else {
+                        Task::ready(
+                            model
+                                .reload_settings(cx)
+                                .map(|()| serde_json::json!({ "reloaded": true })),
+                        )
+                    }
+                }) else {
+                    incoming.reply(Err("Muxy is closing".into()));
+                    break;
+                };
+                cx.foreground_executor()
+                    .spawn(async move { incoming.reply(reply.await) })
+                    .detach();
+            }
+        })
+        .detach();
+    }
+
     pub(crate) fn terminal(&self, id: &PaneId) -> Option<&PaneView> {
         self.grids.get(id)
     }
@@ -461,17 +506,6 @@ impl AppModel {
         }
         self.record_location();
         match self.navigation_step(forward) {
-            Some(Step::Page) => {
-                if let Some(view) = self.active_browser() {
-                    view.update(cx, |view, cx| {
-                        if forward {
-                            view.go_forward(cx);
-                        } else {
-                            view.go_back(cx);
-                        }
-                    });
-                }
-            }
             Some(Step::Location(index, location)) => {
                 let before = self.current_location();
                 let held = self.navigation.hold();
@@ -495,7 +529,7 @@ impl AppModel {
                 self.focus_owner.request_active_pane();
                 cx.notify();
             }
-            None => {}
+            Some(Step::Page) | None => {}
         }
     }
 
@@ -504,14 +538,8 @@ impl AppModel {
     }
 
     fn navigation_step(&self, forward: bool) -> Option<Step> {
-        let page = self.active_pane().is_some_and(|pane| {
-            self.browsers
-                .views
-                .get(&pane)
-                .is_some_and(|surface| surface.page_history(forward))
-        });
         self.navigation
-            .step(forward, page, self.current_location(), |location| {
+            .step(forward, false, self.current_location(), |location| {
                 self.resolve_location(location)
             })
     }
@@ -628,16 +656,21 @@ impl AppModel {
         reason = "Application startup wires independent state and subscriptions"
     )]
     pub(crate) fn new(mut boot: Boot, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let old_extensions: Vec<_> = boot
+        let obsolete_panes: Vec<_> = boot
             .state
             .projects()
             .iter()
             .flat_map(|project| &project.tabs)
             .flat_map(|tab| &tab.panes)
-            .filter(|pane| matches!(pane.content, muxy_app_core::PaneContent::Webview(_)))
+            .filter(|pane| {
+                matches!(
+                    pane.content,
+                    muxy_app_core::PaneContent::Webview(_) | muxy_app_core::PaneContent::Browser(_)
+                )
+            })
             .map(|pane| pane.id)
             .collect();
-        for pane in old_extensions {
+        for pane in obsolete_panes {
             let _ = boot.state.close_pane(pane);
         }
 
@@ -712,7 +745,6 @@ impl AppModel {
         #[cfg(test)]
         muxy_ui::dialog::simulate(cx);
         Self::follow_notifications(opened, cx);
-        muxy_ui::webview::set_data_directory(&boot.state_path.with_file_name("webviews"));
         let mut capabilities = capabilities::backends();
         #[cfg(not(test))]
         capabilities.set(
@@ -727,7 +759,7 @@ impl AppModel {
             file_connections: Default::default(),
             next_file_job: 0,
             webviews: webviews::Webviews::default(),
-            browsers: browsers::Browsers::default(),
+            app_socket: None,
             panels: muxy_ui::panel::PanelHost::default(),
             floating: floating::Floating::default(),
             composer: composer::ComposerRuntime::new(boot.composer),
@@ -2290,7 +2322,6 @@ impl AppModel {
             }
             PaneEvent::Bell | PaneEvent::HeaderBackground => cx.notify(),
             PaneEvent::Focused => {
-                model.blur_webviews(cx);
                 if !model.is_quick_terminal(id) {
                     model.focus_pane(id, cx);
                 }
@@ -3524,7 +3555,6 @@ pub(crate) mod tests {
     mod ai;
     mod background;
     #[cfg(not(windows))]
-    mod browsers;
     mod commands;
     mod composer;
     mod coverage;

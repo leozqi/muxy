@@ -108,7 +108,6 @@ impl AppModel {
         }
         self.dismiss_overlay(cx);
         self.open_composer(cx);
-        self.blur_webviews(cx);
         if let Some(view) = &self.composer.view {
             self.focus_owner.place(&view.focus_handle(cx), window);
         }

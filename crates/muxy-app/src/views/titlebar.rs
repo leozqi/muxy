@@ -59,7 +59,6 @@ pub(super) fn actions(model: &AppModel, window: &Window, cx: &mut Context<AppMod
     } else {
         0
     };
-    let browser = available && model.browser_enabled();
     let layouts = available && model.has_project_layouts();
     let zoom_tab = project.and_then(|project| {
         project.tabs.iter().find(|tab| {
@@ -73,7 +72,6 @@ pub(super) fn actions(model: &AppModel, window: &Window, cx: &mut Context<AppMod
     let controls = u8::from(buttons)
         + u8::from(settings)
         + u8::from(existing_count > 0)
-        + u8::from(browser)
         + u8::from(zoom_tab.is_some())
         + u8::from(layouts);
     let mut width =
@@ -95,9 +93,6 @@ pub(super) fn actions(model: &AppModel, window: &Window, cx: &mut Context<AppMod
                 model,
                 cx,
             ))
-        })
-        .when(browser, |bar| {
-            bar.child(super::tab_strip::browser_button(model, cx))
         })
         .when_some(zoom_tab, |bar, tab| {
             bar.child(super::tab_strip::zoom_control(

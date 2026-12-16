@@ -1,5 +1,6 @@
 pub mod agent_sessions;
 mod agent_skills;
+pub mod app_api;
 pub mod backup;
 pub mod browser;
 pub mod closing;

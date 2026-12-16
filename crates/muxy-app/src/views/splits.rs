@@ -390,9 +390,6 @@ fn split(
         .absolute()
         .block_mouse_except_scroll()
         .cursor(resize_cursor(axis))
-        .when(!model.browsers.views.is_empty(), |hit| {
-            hit.child(model.webview_grip(None, resize_cursor(axis)))
-        })
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             *state.0.borrow_mut() = Some(SplitResize {
                 owner,
@@ -520,7 +517,6 @@ fn pane_element(
         || tr!("Pane"),
         |pane| {
             let title = match pane.content {
-                PaneContent::Browser(_) => model.browser_title(id, cx),
                 _ => None,
             };
             pane_name(&pane.content, title.unwrap_or(&pane.title))
@@ -594,30 +590,6 @@ fn pane_content(id: muxy_app_core::PaneId, model: &AppModel, cx: &Context<AppMod
             .size_full()
             .capture_any_mouse_down(cx.listener(move |model, _, _, cx| model.focus_pane(id, cx)))
             .child(settings.root.clone())
-            .into_any_element();
-    }
-    if let Some(view) = model.browser_view(id) {
-        return view.clone().into_any_element();
-    }
-    if model.state.browser(id).is_some() {
-        let reason = model.browser_unavailable(id).unwrap_or_default();
-        return div()
-            .size_full()
-            .id(SharedString::from(format!("browser-placeholder-{id}")))
-            .debug_selector(|| "browser-placeholder".into())
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |model, _, window, cx| {
-                    model.focus_pane(id, cx);
-                    model.focus_active(window, cx);
-                }),
-            )
-            .child(super::browser::placeholder(
-                &reason,
-                !model.browser_enabled(),
-                &model.theme,
-                model.metrics,
-            ))
             .into_any_element();
     }
     let Some(pane) = model.grids.get(&id) else {

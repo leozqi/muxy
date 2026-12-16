@@ -2,7 +2,6 @@ mod about;
 mod ai;
 mod appearance;
 mod backup;
-pub(crate) mod browser;
 mod catalog;
 mod commands;
 mod composer;
@@ -63,7 +62,6 @@ pub(crate) enum Category {
     Terminal,
     Keyboard,
     Commands,
-    Browser,
     LocalServer,
     RemoteServers,
     Clients,
@@ -72,7 +70,7 @@ pub(crate) enum Category {
 }
 
 impl Category {
-    pub(crate) const ALL: [Self; 14] = [
+    pub(crate) const ALL: [Self; 13] = [
         Self::General,
         Self::QuickTerminal,
         Self::Composer,
@@ -80,7 +78,6 @@ impl Category {
         Self::Keyboard,
         Self::Commands,
         Self::Terminal,
-        Self::Browser,
         Self::LocalServer,
         Self::RemoteServers,
         Self::Clients,
@@ -99,7 +96,6 @@ impl Category {
             Self::Terminal => tr_key!("Terminal"),
             Self::Keyboard => tr_key!("Keyboard"),
             Self::Commands => tr_key!("Commands"),
-            Self::Browser => tr_key!("Browser"),
             Self::LocalServer => tr_key!("Local Server"),
             Self::RemoteServers => tr_key!("Remote Servers"),
             Self::Clients => tr_key!("Clients"),
@@ -139,8 +135,6 @@ pub(crate) struct Snapshot {
     pub(crate) pending_server_fields: HashSet<String>,
     pub(crate) ai_installed: Vec<&'static str>,
     pub(crate) file_openers: Vec<muxy_app_core::opener::FileHandler>,
-    pub(crate) browser_profiles: Vec<browser::Profile>,
-    pub(crate) browser_sources: Vec<(String, bool)>,
 }
 
 pub(crate) struct SettingsView {
@@ -430,7 +424,6 @@ impl SettingsView {
             ("default-shell", shell),
             ("history-budget", budget),
             ("resume-allowlist", resume),
-            ("browser-home-page", settings.browser.home_page.clone()),
         ]
         .into_iter()
         .chain(terminal::field_values(&self.snapshot.terminal))
@@ -560,15 +553,6 @@ impl SettingsView {
             let value = self.fields[id].read(cx).text().trim().to_owned();
             cx.emit(SettingsEvent::Change(Change::Field(id, value)));
         }
-    }
-
-    pub(crate) fn show_browser(&mut self, cx: &mut Context<Self>) {
-        self.category = Category::Browser;
-        self.section = None;
-        self.query.clear();
-        self.results.reset();
-        self.search.update(cx, |input, cx| input.set_text("", cx));
-        cx.notify();
     }
 
     pub(crate) fn show_page(&mut self, category: Category, cx: &mut Context<Self>) {
@@ -851,8 +835,6 @@ fn field_ids() -> impl Iterator<Item = (&'static str, bool)> {
         "default-shell",
         "history-budget",
         "resume-allowlist",
-        "browser-home-page",
-        "browser-profile-name",
     ]
     .into_iter()
     .chain(terminal::fields())

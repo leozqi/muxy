@@ -260,20 +260,6 @@ pub(super) fn existing_terminals_button(
         .into_any_element()
 }
 
-pub(super) fn browser_button(model: &AppModel, cx: &mut Context<AppModel>) -> AnyElement {
-    let name = tr!("Open Browser Tab");
-    let tooltip = model.tooltip(name.clone(), ShortcutId::NewBrowserTab);
-    titlebar::icon_button("new-browser-tab", Icon::Globe, tooltip, model)
-        .aria_label(name)
-        .accessibility_id("browser-button")
-        .debug_selector(|| "browser-button".into())
-        .on_click(cx.listener(|model, _, _, cx| {
-            cx.stop_propagation();
-            model.new_browser_tab(cx);
-        }))
-        .into_any_element()
-}
-
 pub(super) fn settings_tooltip(model: &AppModel) -> SharedString {
     model.tooltip(tr!("Settings"), ShortcutId::OpenSettings)
 }
@@ -541,25 +527,21 @@ fn tab_cell(
                             tab,
                             model,
                             model.metrics.scaled(14.0),
-                            model
-                                .webview_glyph(tab, model.metrics.scaled(14.0), foreground, cx)
-                                .unwrap_or_else(|| {
-                                    tab_glyph(
-                                        if bell {
-                                            Glyph::Bell
-                                        } else if tab.pinned {
-                                            Glyph::Pin
-                                        } else if settings {
-                                            Glyph::Settings
-                                        } else if tab.uses_proxy() {
-                                            Glyph::Proxy
-                                        } else {
-                                            Glyph::Terminal
-                                        },
-                                        foreground,
-                                        model,
-                                    )
-                                }),
+                            tab_glyph(
+                                if bell {
+                                    Glyph::Bell
+                                } else if tab.pinned {
+                                    Glyph::Pin
+                                } else if settings {
+                                    Glyph::Settings
+                                } else if tab.uses_proxy() {
+                                    Glyph::Proxy
+                                } else {
+                                    Glyph::Terminal
+                                },
+                                foreground,
+                                model,
+                            ),
                         )
                     },
                     |label| {

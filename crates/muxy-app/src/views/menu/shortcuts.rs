@@ -54,12 +54,6 @@ impl Command {
             Self::FloatPane(pane) if model.active_pane() == Some(pane) => {
                 Some(ShortcutId::FloatPane)
             }
-            Self::OpenInBrowser(pane, None) if model.active_pane() == Some(pane) => {
-                Some(ShortcutId::BrowserOpenExternally)
-            }
-            Self::BrowserInspect(pane) if model.active_pane() == Some(pane) => {
-                Some(ShortcutId::BrowserInspect)
-            }
             Self::CopyPath(id) if current_id == Some(id) => Some(ShortcutId::CopyProjectPath),
             Self::RevealPath(id) if current_id == Some(id) => Some(ShortcutId::RevealProject),
             Self::EditProject(id, Field::Name) if current_id == Some(id) => {

@@ -160,8 +160,6 @@ impl AppModel {
         if self.tab_windows.retitle(id, &title) {
             window.set_window_title(&title);
         }
-        let coverage = self.coverage();
-        self.present_page_panes(coverage.hides_webviews(), false, window, cx);
         let requested = self.tab_windows.key_window() == Some(id)
             && self.overlay.is_none()
             && self.focus_owner.wants_active_pane();

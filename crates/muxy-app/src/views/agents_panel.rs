@@ -765,8 +765,7 @@ pub(crate) fn right_panel_content(
             });
         },
         PanelStyle::new(model.theme.clone(), m),
-    )
-    .grip(model.webview_grip(None, gpui::CursorStyle::ResizeLeftRight));
+    );
     div()
         .debug_selector(|| "agents-panel-right".into())
         .flex()

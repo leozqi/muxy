@@ -783,7 +783,7 @@ pub(super) fn label(moving: Moving, model: &AppModel, cx: &App) -> SharedString 
     }
 }
 
-pub(super) fn glyph(moving: Moving, model: &AppModel, cx: &App) -> AnyElement {
+pub(super) fn glyph(moving: Moving, model: &AppModel, _cx: &App) -> AnyElement {
     let size = model.metrics.icon_md();
     let color = model.theme.fg_muted;
     let fallback = |pane: Option<&muxy_app_core::Pane>| {
@@ -799,18 +799,14 @@ pub(super) fn glyph(moving: Moving, model: &AppModel, cx: &App) -> AnyElement {
             let Some(pane) = model.state.pane(id) else {
                 return fallback(None);
             };
-            model.page_glyph(pane, size, color, cx).unwrap_or_else(|| {
-                super::tab_activity::pane_glyph(pane, model, size, fallback(Some(pane)))
-            })
+            super::tab_activity::pane_glyph(pane, model, size, fallback(Some(pane)))
         }
         Moving::Tab(tab) => {
             let Some(tab) = model.tab(tab) else {
                 return fallback(None);
             };
             let shown = tab.displayed_pane(model.state.shown_pane(tab));
-            let base = model
-                .webview_glyph(tab, size, color, cx)
-                .unwrap_or_else(|| fallback(shown));
+            let base = fallback(shown);
             super::tab_activity::glyph(tab, model, size, base)
         }
     }

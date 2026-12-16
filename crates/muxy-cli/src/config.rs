@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::time::Duration;
 
-use muxy_app_core::browser::api::CallError;
+use muxy_app_core::app_api::CallError;
 use muxy_app_core::settings::keys::{self, Profile};
 use serde_json::{Map, Value, json};
 

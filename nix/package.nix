@@ -6,7 +6,6 @@ rustPlatform.buildRustPackage {
   inherit src;
   cargoLock = {
     lockFile = src + "/Cargo.lock";
-    outputHashes."polybrowser-0.1.0" = "sha256-IaetbPSILN4tDwiCDWgg/Dbywf5PB2jCubhhig7Rn2U=";
   };
   cargoBuildFlags = [ "-p" "muxy-server" "-p" "muxy-cli" ];
   doCheck = true;

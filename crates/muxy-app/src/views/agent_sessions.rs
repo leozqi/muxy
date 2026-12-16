@@ -68,7 +68,6 @@ pub(crate) fn panel_content(
     let pinned = placement.mode == PanelMode::Pinned;
     let sizing = sizing(&placement, model, window);
     let extent = px(sizing.layout().dimension() + 1.0);
-    let cursor = placement.position.resize_cursor();
     let owner = cx.weak_entity();
     let frame = PanelFrame::new(
         placement,
@@ -92,8 +91,7 @@ pub(crate) fn panel_content(
             });
         },
         PanelStyle::new(model.theme.clone(), m),
-    )
-    .grip(model.webview_grip(None, cursor));
+    );
     let body = div()
         .debug_selector(|| "agent-sessions-panel".into())
         .relative()

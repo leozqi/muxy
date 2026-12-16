@@ -222,55 +222,6 @@ fn missing(program: &Path, error: io::Error) -> io::Error {
     )
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn open_url(url: &str, app: Option<&Path>) -> io::Result<()> {
-    let mut args = Vec::new();
-    if let Some(app) = app {
-        args.extend([OsString::from("-a"), app.as_os_str().to_owned()]);
-    }
-    args.push(OsString::from(url));
-    launch(&Launch::system(args))
-}
-
-#[cfg(windows)]
-pub(crate) fn open_url(url: &str, app: Option<&Path>) -> io::Result<()> {
-    match app {
-        Some(app) => Command::new(app)
-            .arg(url)
-            .spawn()
-            .map(drop)
-            .map_err(|error| missing(app, error)),
-        None => launch(&Launch::system([url.into()])),
-    }
-}
-
-#[cfg(target_os = "linux")]
-pub(crate) fn open_url(url: &str, app: Option<&Path>) -> io::Result<()> {
-    match app {
-        Some(app) => launch(&Launch::program(
-            "gio",
-            ["launch".into(), app.as_os_str().to_owned(), url.into()],
-        )),
-        None => launch(&Launch::system([url.into()])),
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct WebBrowser {
-    pub name: String,
-    pub path: PathBuf,
-}
-
-pub(crate) fn web_browsers() -> &'static [WebBrowser] {
-    static BROWSERS: OnceLock<Vec<WebBrowser>> = OnceLock::new();
-    BROWSERS.get_or_init(|| {
-        muxy_ui::browser::installed_browsers()
-            .into_iter()
-            .map(|(name, path)| WebBrowser { name, path })
-            .collect()
-    })
-}
-
 pub(crate) fn open_with_default_app(path: &Path) -> io::Result<()> {
     launch(&Launch::system([path.as_os_str().to_owned()]))
 }

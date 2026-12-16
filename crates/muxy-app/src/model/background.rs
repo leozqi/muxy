@@ -6,7 +6,7 @@ const LOGIN_ITEMS: &str = "x-apple.systempreferences:com.apple.LoginItems-Settin
 
 impl AppModel {
     pub(crate) fn open_login_items(&mut self, cx: &mut Context<Self>) {
-        self.open_externally(LOGIN_ITEMS.into(), None, cx);
+        cx.open_url(LOGIN_ITEMS);
     }
 
     pub(super) fn explain_background_stop(&mut self, cx: &mut Context<Self>) {

@@ -21,7 +21,6 @@ pub(crate) enum Command {
     Mobile(Mobile),
     Stdio(Start),
     Open(PathBuf),
-    Browser(Box<crate::browser::Invocation>),
     Config(crate::config::Invocation),
     InstallSkills(Vec<PathBuf>),
     Status(String),
@@ -57,7 +56,6 @@ pub(crate) fn parse(arguments: &[OsString]) -> io::Result<(Option<SshTarget>, Co
                     | Command::Complete(_)
                     | Command::Stdio(_)
                     | Command::Open(_)
-                    | Command::Browser(_)
                     | Command::Config(_)
                     | Command::InstallSkills(_)
                     | Command::Status(_),
@@ -140,7 +138,6 @@ fn command(arguments: &[OsString]) -> io::Result<Command> {
         [command, rest @ ..] if command == "install-skills" => {
             install_skills(rest).map(Command::InstallSkills)
         }
-        [command, rest @ ..] if command == "browser" => crate::browser::parse(rest),
         [command, rest @ ..] if command == "config" => crate::config::parse(rest),
         [command, rest @ ..] if command == "status" && asks_help(rest) => {
             Ok(Command::Usage(help::STATUS))
@@ -398,28 +395,6 @@ mod tests {
             vec!["mobile", "push", "on", "now"],
             vec!["mobile", "push", "reset"],
             vec!["mobile", "push", "reset", ""],
-        ] {
-            assert!(words(&args).is_err(), "{args:?}");
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn browser_commands_stay_on_this_computer_and_have_help() -> io::Result<()> {
-        assert!(matches!(
-            words(&["browser", "list"])?.1,
-            Command::Browser(_)
-        ));
-        assert_eq!(words(&["browser"])?.1, Command::Usage(help::BROWSER));
-        assert_eq!(
-            words(&["help", "browser"])?.1,
-            Command::Usage(help::BROWSER)
-        );
-        assert_eq!(words(&["help"])?.1, Command::Help);
-        assert!(!names_folder(OsStr::new("browser")));
-        for args in [
-            vec!["--host", "example", "browser", "list"],
-            vec!["help", "nothing"],
         ] {
             assert!(words(&args).is_err(), "{args:?}");
         }

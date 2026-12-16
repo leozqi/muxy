@@ -1,6 +1,5 @@
 mod app;
 mod args;
-mod browser;
 mod clipboard;
 mod completion;
 mod config;
@@ -53,7 +52,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Manage(command) => manage::run(*command, host)?,
         Command::Open(folder) => open::run(&folder)?,
         Command::Status(report) => status::run(&report)?,
-        Command::Browser(invocation) => browser::run(*invocation)?,
         Command::Config(invocation) => config::run(invocation)?,
         Command::InstallSkills(directories) => {
             let home = std::env::home_dir();

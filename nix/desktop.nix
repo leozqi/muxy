@@ -13,7 +13,6 @@
   wayland,
   vulkan-loader,
   openssl,
-  webkitgtk_4_1,
   openssh,
   xdg-utils,
 }:
@@ -53,7 +52,7 @@ headless.overrideAttrs (previous: {
     install -Dm644 packaging/macos/AppIconBeta.png \
       "$out/share/icons/hicolor/512x512/apps/com.muxy-beta.app.png"
     wrapProgram "$out/bin/muxy-app" \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ webkitgtk_4_1 vulkan-loader wayland libxkbcommon ]} \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader wayland libxkbcommon ]} \
       --suffix PATH : ${lib.makeBinPath [ fontconfig openssh xdg-utils ]}
   '';
 

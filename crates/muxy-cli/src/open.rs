@@ -74,7 +74,7 @@ fn desktop_session(variable: impl Fn(&str) -> Option<std::ffi::OsString>) -> boo
 fn launch(app: &Path, folder: Option<&Path>) -> bool {
     let socket = muxy_core::dirs::muxy_dir()
         .ok()
-        .map(|profile| muxy_app_core::browser::api::socket_path(&profile));
+        .map(|profile| muxy_app_core::app_api::socket_path(&profile));
     let handoff = socket.as_deref().is_some_and(app_answers);
     let arguments: Vec<_> = folder
         .map(|folder| folder.as_os_str().to_owned())

@@ -1,5 +1,5 @@
 use super::*;
-use muxy_app_core::browser::api;
+use muxy_app_core::app_api as api;
 use serde_json::{Value, json};
 
 fn show(

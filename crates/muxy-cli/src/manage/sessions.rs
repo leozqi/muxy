@@ -4,7 +4,7 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use muxy_app_core::browser::api;
+use muxy_app_core::app_api as api;
 use muxy_app_core::session_link::SessionLink;
 use muxy_client::{Client, ClientError, ClientEvent, RunGrid};
 use muxy_protocol::{

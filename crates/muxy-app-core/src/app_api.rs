@@ -160,11 +160,29 @@ mod tests {
 
     #[test]
     fn requests_are_read_to_the_end() -> io::Result<()> {
-        let request = Request::new("browser.list", Map::new());
+        let request = Request::new("settings.reload", Map::new());
         let bytes = serde_json::to_vec(&request)?;
         assert_eq!(Request::read(bytes.as_slice())?, request);
-        let defaulted = Request::read(br#"{"verb":"browser.list"}"#.as_slice())?;
+        let defaulted = Request::read(br#"{"verb":"settings.reload"}"#.as_slice())?;
         assert!(defaulted.args.is_empty());
         Ok(())
     }
+}
+
+pub type Args = serde_json::Map<String, Value>;
+
+pub fn string<'a>(args: &'a Args, key: &str) -> Result<&'a str, String> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("missing argument '{key}'"))
+}
+
+pub fn optional_string<'a>(args: &'a Args, key: &str) -> Option<&'a str> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+}
+
+pub fn flag(args: &Args, key: &str) -> bool {
+    args.get(key).and_then(Value::as_bool).unwrap_or(false)
 }

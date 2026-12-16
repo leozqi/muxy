@@ -81,10 +81,6 @@ pub(crate) enum Command {
     OpenRemoteCopy,
     CopyRemotePath,
     Composer(gpui::EntityId, super::composer::menu::Command),
-    OpenInBrowser(muxy_app_core::PaneId, Option<usize>),
-    BrowserProfile(muxy_app_core::PaneId, usize),
-    BrowserInspect(muxy_app_core::PaneId),
-    ManageBrowserProfiles,
     OpenProjectIn(usize),
     HostFilter(muxy_app_core::settings::HostFilter),
     ToggleHost(muxy_app_core::ServerId),
@@ -721,13 +717,6 @@ impl AppModel {
                 }
                 return;
             }
-            Command::OpenInBrowser(pane, index) => self.open_browser_page_in(pane, index, cx),
-            Command::BrowserProfile(pane, index) => {
-                if let Some(profile) = self.settings_browser_profiles().into_iter().nth(index) {
-                    self.switch_browser_profile(pane, profile.id, cx);
-                }
-            }
-            Command::ManageBrowserProfiles => self.show_browser_settings(window, cx),
             Command::HostFilter(filter) => self.set_host_filter(filter, cx),
             Command::ToggleHost(server) => {
                 self.toggle_host(server, cx);
@@ -737,13 +726,6 @@ impl AppModel {
                 return;
             }
             Command::OpenProjectIn(index) => self.open_project_in(index, cx),
-            Command::BrowserInspect(pane) => {
-                if let Some(view) = self.browser_view(pane)
-                    && let Err(error) = view.read(cx).native.browser().open_devtools()
-                {
-                    self.fail(error.to_string(), cx);
-                }
-            }
         }
         self.focus_active(window, cx);
     }

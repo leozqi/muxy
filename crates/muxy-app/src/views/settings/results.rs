@@ -22,7 +22,7 @@ pub(super) struct Results {
     overdraw: Pixels,
 }
 
-const SEARCH_ORDER: [Category; 14] = [
+const SEARCH_ORDER: [Category; 13] = [
     Category::General,
     Category::QuickTerminal,
     Category::Composer,
@@ -30,7 +30,6 @@ const SEARCH_ORDER: [Category; 14] = [
     Category::Terminal,
     Category::Keyboard,
     Category::Commands,
-    Category::Browser,
     Category::LocalServer,
     Category::RemoteServers,
     Category::Clients,
@@ -275,7 +274,6 @@ impl SettingsView {
         match category {
             Category::General | Category::Appearance => appearance::rows(self, category, cx),
             Category::Composer => super::composer::rows(self, cx),
-            Category::Browser => super::browser::rows(self, cx),
             Category::Ai => super::ai::rows(self, cx),
             Category::Backup => super::backup::rows(self, cx),
             Category::About => super::about::rows(self, cx),

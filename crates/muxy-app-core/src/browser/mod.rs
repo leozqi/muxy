@@ -1,5 +1,3 @@
-pub mod api;
-pub mod automation;
 mod target;
 
 use std::fmt::Write;

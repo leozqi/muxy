@@ -3,7 +3,7 @@ use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use muxy_app_core::browser::api::{self, CallError, Request};
+use muxy_app_core::app_api::{self as api, CallError, Request};
 use serde_json::{Map, Value};
 
 const REPLY_TIME: Duration = Duration::from_secs(10);

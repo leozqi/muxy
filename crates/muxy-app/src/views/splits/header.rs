@@ -282,11 +282,8 @@ fn title(pane: &Pane, model: &AppModel, cx: &App) -> String {
         .unwrap_or_else(|| model.pane_title(pane, cx).to_owned())
 }
 
-fn glyph(pane: &Pane, bell: bool, foreground: Hsla, model: &AppModel, cx: &App) -> AnyElement {
+fn glyph(pane: &Pane, bell: bool, foreground: Hsla, model: &AppModel, _cx: &App) -> AnyElement {
     let size = model.metrics.scaled(13.0);
-    if let Some(page) = model.page_glyph(pane, size, foreground, cx) {
-        return page;
-    }
     let (icon, color) = match pane.content {
         PaneContent::Settings => (Icon::Settings, foreground),
         PaneContent::Servers => (Icon::Network, foreground),
