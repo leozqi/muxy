@@ -17,6 +17,10 @@ rustPlatform.buildRustPackage {
       --replace-fail '.arg("--system")' \
         '.args(["-fno-sys=zlib", "-fno-sys=libpng"]).arg("--system")'
   '';
+  preBuild = ''
+    export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
+    mkdir -p "$ZIG_GLOBAL_CACHE_DIR"
+  '';
   env = {
     CARGO_INCREMENTAL = "0";
     CARGO_PROFILE_TEST_DEBUG = "0";
