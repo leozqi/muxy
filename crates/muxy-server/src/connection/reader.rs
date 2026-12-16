@@ -789,11 +789,21 @@ fn attach(
             .checked_add(1)
             .ok_or_else(|| ServerError::new(ErrorCode::BadRequest, "channel IDs exhausted"))?,
     );
-    let id = AttachmentId(
-        NEXT_ATTACHMENT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
-            .map_err(|_| ServerError::new(ErrorCode::BadRequest, "attachment IDs exhausted"))?,
-    );
+    let mut candidate = NEXT_ATTACHMENT.load(Ordering::Relaxed);
+    let id = loop {
+        let next = candidate
+            .checked_add(1)
+            .ok_or_else(|| ServerError::new(ErrorCode::BadRequest, "attachment IDs exhausted"))?;
+        match NEXT_ATTACHMENT.compare_exchange_weak(
+            candidate,
+            next,
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        ) {
+            Ok(previous) => break AttachmentId(previous),
+            Err(actual) => candidate = actual,
+        }
+    };
     last_channel.store(channel.0, Ordering::Release);
     let sink = AttachmentSink::outbox(OutboxSink::new(connection, channel, session));
     connection.attach(
