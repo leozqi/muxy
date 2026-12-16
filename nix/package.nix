@@ -12,6 +12,11 @@ rustPlatform.buildRustPackage {
   cargoCheckType = "debug";
   cargoTestFlags = [ "-p" "muxy-server" "-p" "muxy-cli" ];
   nativeBuildInputs = [ pkg-config zig_0_17 ];
+  # Cargo invokes Zig from the Ghostty source directory.
+  dontUseZigConfigure = true;
+  dontUseZigBuild = true;
+  dontUseZigCheck = true;
+  dontUseZigInstall = true;
   postPatch = ''
     substituteInPlace vendor/libghostty-vt-sys/build.rs \
       --replace-fail '.arg("--system")' \
