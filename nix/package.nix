@@ -9,6 +9,8 @@ rustPlatform.buildRustPackage {
     outputHashes."polybrowser-0.1.0" = "sha256-IaetbPSILN4tDwiCDWgg/Dbywf5PB2jCubhhig7Rn2U=";
   };
   cargoBuildFlags = [ "-p" "muxy-server" "-p" "muxy-cli" ];
+  doCheck = true;
+  cargoCheckType = "debug";
   cargoTestFlags = [ "-p" "muxy-server" "-p" "muxy-cli" ];
   nativeBuildInputs = [ pkg-config zig_0_17 ];
   postPatch = ''
@@ -17,6 +19,8 @@ rustPlatform.buildRustPackage {
         '.args(["-fno-sys=zlib", "-fno-sys=libpng"]).arg("--system")'
   '';
   env = {
+    CARGO_INCREMENTAL = "0";
+    CARGO_PROFILE_TEST_DEBUG = "0";
     GHOSTTY_SOURCE_DIR = ghostty.src;
     GHOSTTY_ZIG_SYSTEM_DIR = ghostty.deps;
   };

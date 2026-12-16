@@ -22,6 +22,7 @@ headless.overrideAttrs (previous: {
   pname = "muxy-desktop";
   dontUseCmakeConfigure = true;
   cargoBuildFlags = previous.cargoBuildFlags ++ [ "-p" "muxy-app" ];
+  cargoTestFlags = [ "-p" "muxy-app" ];
   nativeBuildInputs = previous.nativeBuildInputs ++ [
     cmake
     rustPlatform.bindgenHook
