@@ -27,7 +27,7 @@ impl Default for Keymap {
 }
 
 impl Keymap {
-    pub const ACTIONS: [ShortcutId; 82] = [
+    pub const ACTIONS: [ShortcutId; 81] = [
         ShortcutId::OpenSettings,
         ShortcutId::NewHomeTab,
         ShortcutId::NewTabInProject,
@@ -368,7 +368,7 @@ const RETIRED: [&str; 9] = [
     "voice.pause",
 ];
 
-const YIELDING: [ShortcutId; 75] = [
+const YIELDING: [ShortcutId; 65] = [
     ShortcutId::OpenSettings,
     ShortcutId::NewHomeTab,
     ShortcutId::NewTabInProject,

@@ -169,7 +169,7 @@ mod tests {
     }
 }
 
-pub type Args = serde_json::Map<String, Value>;
+pub type Args = Map<String, Value>;
 
 pub fn string<'a>(args: &'a Args, key: &str) -> Result<&'a str, String> {
     args.get(key)
