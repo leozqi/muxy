@@ -239,10 +239,9 @@ pub(crate) fn run(args: &Args) -> io::Result<()> {
         .parent()
         .unwrap_or_else(|| Path::new("."))
         .join("sessions");
-    let legacy = crate::legacy::read(directory.parent().unwrap_or_else(|| Path::new(".")))?;
     let connections = Connections::default();
     let remote = Arc::new(RemoteListener::new(connections.clone())?);
-    let registry = bootstrap_registry(args, settings, sender, &directory, legacy, &remote)?;
+    let registry = bootstrap_registry(args, settings, sender, &directory, &remote)?;
     remote.attach(&registry);
     registry.start_push();
     let retention = retention::Retention::start(Arc::clone(&registry))?;
@@ -303,7 +302,6 @@ fn bootstrap_registry(
     settings: muxy_server::ServerSettings,
     sender: Sender<ServerEvent>,
     directory: &Path,
-    legacy: muxy_server::LegacyImport,
     remote: &Arc<RemoteListener>,
 ) -> io::Result<Arc<Registry>> {
     let hooks =
@@ -311,7 +309,7 @@ fn bootstrap_registry(
     let settings_path = args.settings.clone();
     let listener = Arc::clone(remote);
     Ok(Arc::new(
-        Registry::persistent_with_import(settings, sender, directory, legacy)?
+        Registry::persistent(settings, sender, directory)?
             .with_shell_integration(hooks)
             .with_settings_persistence(move |settings| {
                 settings_file::save(&settings_path, settings)

@@ -402,7 +402,7 @@ fn tab_cell(
             .terminal(&pane.id)
             .is_some_and(|pane| pane.view.read(cx).bell_flashing)
     });
-    let title = model.webview_title(tab, cx).to_owned();
+    let title = model.tab_title(tab, cx).to_owned();
     let color = tab
         .color
         .as_ref()

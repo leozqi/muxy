@@ -19,22 +19,7 @@ pub fn load(path: impl AsRef<Path>) -> Result<AppState, AppError> {
     let path = path.as_ref();
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            if path
-                .file_name()
-                .is_some_and(|name| name == "desktop-state.json")
-                && path
-                    .with_file_name("state.json")
-                    .try_exists()
-                    .map_err(|source| AppError::Io {
-                        path: path.into(),
-                        source,
-                    })?
-            {
-                return load(path.with_file_name("state.json"));
-            }
-            return AppState::bootstrap();
-        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return AppState::bootstrap(),
         Err(source) => {
             return Err(AppError::Io {
                 path: path.into(),

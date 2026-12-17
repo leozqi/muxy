@@ -3,7 +3,7 @@ use gpui::{
     MouseExitEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Styled, Window, canvas,
     div, px,
 };
-use muxy_ui::webview::Cover;
+use muxy_ui::occlusion::Cover;
 
 use crate::model::AppModel;
 
@@ -43,7 +43,7 @@ pub(crate) fn layer(
 
 fn edge(model: &AppModel, cx: &Context<AppModel>) -> AnyElement {
     let bounds = model.sidebar_peek.edge.clone();
-    let occlusions = model.webviews.occlusions.clone();
+    let occlusions = model.spinner_occlusion.occlusions.clone();
     let weak = cx.weak_entity();
     canvas(
         move |mut area, _, _| {
@@ -130,7 +130,7 @@ fn card(model: &AppModel, margin: Pixels, width: Pixels, window: &Window) -> Opt
     let travel = width + margin * 2.0 + m.spacing9();
     let radius = m.radius_xl();
     let shadows = muxy_ui::theme::Elevation::Modal.shadow(theme.bg);
-    let occlusions = model.webviews.occlusions.clone();
+    let occlusions = model.spinner_occlusion.occlusions.clone();
     let surface = div()
         .size_full()
         .flex()

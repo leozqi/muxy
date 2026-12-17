@@ -20,7 +20,7 @@ impl AppModel {
         let tab = self
             .active_tab()
             .and_then(|id| self.tab(id))
-            .map_or("", |tab| self.webview_title(tab, cx));
+            .map_or("", |tab| self.tab_title(tab, cx));
         let project = self
             .state
             .current_project()

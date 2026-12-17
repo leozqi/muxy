@@ -34,7 +34,7 @@ metrics! {
     WorkspaceLayout => "workspace.request_layout",
     WorkspacePrepaint => "workspace.prepaint",
     WorkspacePaint => "workspace.paint",
-    WorkspaceSyncWebviews => "workspace.sync_webviews",
+    WorkspaceSyncSpinners => "workspace.sync_spinners",
     WorkspacePrepare => "workspace.prepare",
     PaintPaths => "terminal.paint_paths",
     PaintLayers => "terminal.paint_layers",

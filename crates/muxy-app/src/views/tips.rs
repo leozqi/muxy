@@ -44,7 +44,7 @@ pub(super) fn toast(
                 .child(text.clone()),
         )
         .child(actions(model, cx))
-        .child(model.webview_occlusion());
+        .child(model.spinner_cover());
     Some(
         div()
             .absolute()

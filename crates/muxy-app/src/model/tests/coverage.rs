@@ -55,14 +55,13 @@ fn every_layer_hides_terminal_scroll_and_blocks_pane_drag(cx: &mut TestAppContex
         model.overlay = Some(Overlay::Updates);
         assert!(!terminal_scroll_shown(model, pane, cx));
         let coverage = model.coverage();
-        assert!(coverage.hides_webviews() && !coverage.hides_spinners());
+        assert!(!coverage.hides_spinners());
         assert!(coverage.blocks_pane_drag());
 
         model.overlay = None;
         model.ask_dialog(model.window, async |_, _| {}, |_, (), _| {}, cx);
         assert!(!terminal_scroll_shown(model, pane, cx));
         let coverage = model.coverage();
-        assert!(coverage.hides_webviews() && coverage.hides_overlay_webviews());
         assert!(!coverage.hides_spinners());
         assert!(coverage.blocks_pane_drag());
     });
@@ -81,7 +80,7 @@ fn the_floating_composer_covers_the_workspace(cx: &mut TestAppContext) {
         assert!(model.composer.view.is_some());
         assert!(!terminal_scroll_shown(model, pane, cx));
         let coverage = model.coverage();
-        assert!(coverage.hides_webviews() && coverage.hides_spinners());
+        assert!(coverage.hides_spinners());
         assert!(coverage.blocks_pane_drag());
     });
 }
@@ -96,7 +95,7 @@ fn a_panel_composer_covers_only_its_rectangle(cx: &mut TestAppContext) {
         assert!(model.composer.view.is_some());
         assert!(!terminal_scroll_shown(model, pane, cx));
         let coverage = model.coverage();
-        assert!(!coverage.hides_webviews() && !coverage.hides_spinners());
+        assert!(!coverage.hides_spinners());
         assert!(!coverage.blocks_pane_drag());
 
         model.settings.composer.pinned = true;
@@ -108,7 +107,7 @@ fn drawn_marks(view: &Entity<AppModel>, cx: &mut VisualTestContext) -> Vec<Bound
     view.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
     view.update(cx, |model, _| {
-        let marks = model.webviews.occlusions.borrow();
+        let marks = model.spinner_occlusion.occlusions.borrow();
         marks.iter().map(|(_, cover)| cover.bounds).collect()
     })
 }

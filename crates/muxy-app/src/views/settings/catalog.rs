@@ -15,7 +15,7 @@ pub(super) const SETTINGS: &[Setting] = &[
         id: "backup-export",
         label: tr_key!("Export backup"),
         description: tr_key!(
-            "Save settings, themes, extension preferences, projects, workspaces, and terminal layouts to a .muxy file."
+            "Save settings, themes, projects, workspaces, and terminal layouts to a .muxy file."
         ),
         category: Category::Backup,
         section: tr_key!("Backup & Restore"),
@@ -24,19 +24,10 @@ pub(super) const SETTINGS: &[Setting] = &[
         id: "backup-restore",
         label: tr_key!("Restore backup"),
         description: tr_key!(
-            "Choose a .muxy backup or a 1.x settings.json file. Review the import before applying it on the next launch."
+            "Choose a .muxy backup. Review it before restoring it on the next launch."
         ),
         category: Category::Backup,
         section: tr_key!("Backup & Restore"),
-    },
-    Setting {
-        id: "backup-legacy",
-        label: tr_key!("Import from Muxy 1.x"),
-        description: tr_key!(
-            "Import supported settings and local projects from the installed 1.x app, only its projects and workspaces, or a backup file. Unsupported options are skipped."
-        ),
-        category: Category::Backup,
-        section: tr_key!("Migration"),
     },
     Setting {
         id: "backup-files",
@@ -228,33 +219,6 @@ pub(super) const SETTINGS: &[Setting] = &[
         section: tr_key!("Closing terminals"),
     },
     Setting {
-        id: "always-ask-files",
-        label: tr_key!("Always show the file opener"),
-        description: tr_key!(
-            "Show a chooser for supported files, even with one matching extension or a saved default."
-        ),
-        category: Category::General,
-        section: tr_key!("Files"),
-    },
-    Setting {
-        id: "file-rules",
-        label: tr_key!("File type rules"),
-        description: tr_key!(
-            "The first matching available rule wins. Choose a default, Always ask, or the file manager. Assign custom types to an extension here. Remove a rule to restore automatic matching."
-        ),
-        category: Category::General,
-        section: tr_key!("Files"),
-    },
-    Setting {
-        id: "file-registrations",
-        label: tr_key!("Registered file types"),
-        description: tr_key!(
-            "Patterns declared by enabled extensions. The project app in the topbar only opens the project when clicked."
-        ),
-        category: Category::General,
-        section: tr_key!("Files"),
-    },
-    Setting {
         id: "width",
         label: tr_key!("Default window width"),
         description: tr_key!(
@@ -289,22 +253,6 @@ pub(super) const SETTINGS: &[Setting] = &[
         ),
         category: Category::General,
         section: tr_key!("Worktrees"),
-    },
-    Setting {
-        id: "app-language",
-        label: tr_key!("App language"),
-        description: tr_key!(
-            "English is built in. Additional languages can be provided by enabled extensions."
-        ),
-        category: Category::Appearance,
-        section: tr_key!("Language"),
-    },
-    Setting {
-        id: "more-languages",
-        label: tr_key!("More languages"),
-        description: tr_key!("Find and install language packs in Extensions."),
-        category: Category::Appearance,
-        section: tr_key!("Language"),
     },
     Setting {
         id: "light-theme",
@@ -348,15 +296,6 @@ pub(super) const SETTINGS: &[Setting] = &[
         section: tr_key!("Interface"),
     },
     Setting {
-        id: "rail",
-        label: tr_key!("Show rail"),
-        description: tr_key!(
-            "Keep extension icons that ask for the rail in a column on the right, opened from the top bar. Off puts them in the top bar."
-        ),
-        category: Category::Appearance,
-        section: tr_key!("Interface"),
-    },
-    Setting {
         id: "pane-headers",
         label: tr_key!("Show pane headers"),
         description: tr_key!(
@@ -391,13 +330,6 @@ pub(super) const SETTINGS: &[Setting] = &[
         section: tr_key!("Interface"),
     },
     Setting {
-        id: "extension-sidebar",
-        label: tr_key!("Active sidebar"),
-        description: tr_key!("Show an enabled extension's sidebar in place of the built-in one."),
-        category: Category::Appearance,
-        section: tr_key!("Interface"),
-    },
-    Setting {
         id: "sidebar-auto-hide",
         label: tr_key!("Auto-hide sidebar"),
         description: tr_key!(
@@ -428,7 +360,7 @@ pub(super) const SETTINGS: &[Setting] = &[
         id: "sidebar-footer",
         label: tr_key!("Show sidebar footer"),
         description: tr_key!(
-            "Show the Extensions, Remote Servers and Settings buttons at the bottom of the sidebar. When off, open Settings with its shortcut and extensions from the command palette."
+            "Show the Remote Servers and Settings buttons at the bottom of the sidebar."
         ),
         category: Category::Appearance,
         section: tr_key!("Interface"),
@@ -1013,10 +945,6 @@ pub(super) fn setting(id: &str) -> Option<&'static Setting> {
 pub(super) fn search_aliases(id: &str) -> &'static str {
     match id {
         "interface-size" => "zoom density",
-        "file-rules" | "file-registrations" | "always-ask-files" => {
-            "open files with opener default custom extension associations patterns chooser"
-        }
-        "extension-sidebar" => "custom replace",
         "server" => "stop restart connect local mac computer",
         _ => "",
     }

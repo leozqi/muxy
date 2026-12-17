@@ -20,7 +20,6 @@ pub(crate) enum Question {
     ServerControl(ServerId, bool),
     RevokeDevice(DeviceId),
     EnablePush,
-    AddMarketplace(String),
     PausePush,
     ResetPush(DeviceId),
     ForgetServers(Vec<ServerId>),

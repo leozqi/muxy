@@ -1,8 +1,6 @@
 mod backup;
-mod browser;
 mod catalog;
 mod custom_commands;
-mod file_openers;
 mod layout;
 mod opener;
 mod pane_docking;
@@ -19,7 +17,6 @@ mod tab_groups;
 mod tab_windows;
 mod tabs;
 mod terminal_preferences;
-mod webview;
 mod workspaces;
 
 pub(crate) fn state_with_project()

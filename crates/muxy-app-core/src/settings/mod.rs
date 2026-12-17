@@ -1,6 +1,5 @@
 pub mod agent;
 mod appearance;
-mod browser;
 mod chord;
 mod commands;
 mod composer;
@@ -24,10 +23,8 @@ pub use worktrees::{
 
 pub use appearance::{
     AgentSessionsPosition, AgentsPanelDensity, AgentsPanelDock, AgentsPanelGrouping,
-    AgentsPanelIcon, Appearance, ExtensionsLayout, HostFilter, InterfaceSize, ProjectOrder,
-    SidebarCollapsedStyle,
+    AgentsPanelIcon, Appearance, HostFilter, InterfaceSize, ProjectOrder, SidebarCollapsedStyle,
 };
-pub use browser::BrowserSettings;
 pub use chord::KeyChord;
 pub use commands::CustomCommand;
 pub use composer::{ComposerPosition, ComposerPresentation, ComposerSettings};

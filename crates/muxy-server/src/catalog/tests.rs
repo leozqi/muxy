@@ -1,5 +1,5 @@
 use super::storage::StoredState;
-use super::{Catalog, Creation, GitReceipt, LegacyImport, Membership, Receipt, State, expiry};
+use super::{Catalog, Creation, GitReceipt, Membership, Receipt, State, expiry};
 use crate::archive::Archive;
 use muxy_protocol::{
     ErrorCode, ErrorReply, GitReply, OperationId, ProjectDescriptor, ProjectId, ProjectIntent,
@@ -326,12 +326,7 @@ fn open(json: &serde_json::Value) -> std::io::Result<State> {
     let directory = std::env::temp_dir().join(format!("muxy-catalog-{}", OperationId::new()));
     std::fs::create_dir(&directory)?;
     std::fs::write(directory.join("catalog.json"), serde_json::to_vec(json)?)?;
-    let catalog = Catalog::open(
-        &directory,
-        &Archive::memory(0),
-        LegacyImport::default(),
-        std::sync::Arc::default(),
-    );
+    let catalog = Catalog::open(&directory, &Archive::memory(0), std::sync::Arc::default());
     std::fs::remove_dir_all(&directory)?;
     Ok(catalog?.lock().clone())
 }
@@ -780,16 +775,7 @@ fn an_unreadable_catalog_is_moved_aside_and_startup_continues() -> std::io::Resu
         std::fs::create_dir(&directory)?;
         let path = directory.join("catalog.json");
         std::fs::write(&path, &contents)?;
-        let legacy = LegacyImport {
-            projects: vec![load(&fixture()).projects[&ProjectId::from_u128(2)].clone()],
-            sessions: BTreeMap::new(),
-        };
-        let catalog = Catalog::open(
-            &directory,
-            &Archive::memory(0),
-            legacy,
-            std::sync::Arc::default(),
-        )?;
+        let catalog = Catalog::open(&directory, &Archive::memory(0), std::sync::Arc::default())?;
         let kept = catalog
             .unreadable()
             .map(|file| std::path::PathBuf::from(file.kept_as.clone()))
@@ -808,12 +794,7 @@ fn a_catalog_that_cannot_be_read_at_all_stops_startup_and_stays_in_place() -> st
     let directory = std::env::temp_dir().join(format!("muxy-catalog-{}", OperationId::new()));
     let path = directory.join("catalog.json");
     std::fs::create_dir_all(&path)?;
-    let opened = Catalog::open(
-        &directory,
-        &Archive::memory(0),
-        LegacyImport::default(),
-        std::sync::Arc::default(),
-    );
+    let opened = Catalog::open(&directory, &Archive::memory(0), std::sync::Arc::default());
     assert!(opened.is_err());
     assert!(path.is_dir());
     assert_eq!(std::fs::read_dir(&directory)?.count(), 1);

@@ -4,40 +4,28 @@ use crate::tr;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Feature {
-    ExtensionScripts,
-    ExtensionWebviews,
     QuickTerminal,
     Notifications,
     ClipboardImages,
     CommandLineTool,
     Updates,
     AppHiding,
-    BrowserPanes,
     SshRemotes,
 }
 
 impl Feature {
-    pub const ALL: [Self; 10] = [
-        Self::ExtensionScripts,
-        Self::ExtensionWebviews,
+    pub const ALL: [Self; 7] = [
         Self::QuickTerminal,
         Self::Notifications,
         Self::ClipboardImages,
         Self::CommandLineTool,
         Self::Updates,
         Self::AppHiding,
-        Self::BrowserPanes,
         Self::SshRemotes,
     ];
 
     pub fn unsupported_reason(self) -> Cow<'static, str> {
         match self {
-            Self::ExtensionScripts => {
-                tr!("Extension scripts are not available on this platform yet.")
-            }
-            Self::ExtensionWebviews => {
-                tr!("Extension webviews are not available on this platform yet.")
-            }
             Self::QuickTerminal => {
                 tr!("The Quick Terminal is not available on this platform yet.")
             }
@@ -52,7 +40,6 @@ impl Feature {
             }
             Self::Updates => tr!("Automatic updates are not available on this platform yet."),
             Self::AppHiding => tr!("Hiding apps is not available on this platform."),
-            Self::BrowserPanes => tr!("Browser tabs are not available on this platform yet."),
             Self::SshRemotes => tr!("Remote servers are not available on this platform yet."),
         }
     }

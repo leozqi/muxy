@@ -631,7 +631,7 @@ fn a_pane_header_names_the_shell_while_its_tab_keeps_its_title(cx: &mut TestAppC
     let tab_title = |cx: &mut VisualTestContext| {
         view.update(cx, |model, cx| {
             let tab = model.tab(tab).expect("tab");
-            model.webview_title(tab, cx).to_owned()
+            model.tab_title(tab, cx).to_owned()
         })
     };
     view.update(cx, |model, cx| {

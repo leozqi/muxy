@@ -81,12 +81,6 @@ pub(super) fn rows(
             Change::StatusBar(!appearance.status_bar_visible),
         ),
         (
-            "rail",
-            tr_key!("Show rail"),
-            appearance.rail_enabled,
-            Change::Rail(!appearance.rail_enabled),
-        ),
-        (
             "pane-headers",
             tr_key!("Show pane headers"),
             appearance.pane_headers,
@@ -253,9 +247,7 @@ pub(super) fn rows(
             ));
         }
     }
-    if category == Category::General {
-        rows.extend(super::files::rows(pane, cx));
-    }
+    if category == Category::General {}
     let size = pane.snapshot.settings.window.default_size;
     for (index, id, label, minimum) in [
         (0, "width", tr_key!("Default window width"), 640.0),

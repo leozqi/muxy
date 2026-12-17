@@ -163,7 +163,6 @@ fn a_hidden_sidebar_footer_takes_its_buttons_away_without_moving_settings(cx: &m
         });
         cx.simulate_resize(size(px(1200.0), px(800.0)));
         cx.run_until_parked();
-        assert_eq!(cx.debug_bounds("sidebar-extensions").is_some(), footer);
         assert_eq!(cx.debug_bounds("settings-button").is_some(), footer);
         assert!(!view.read_with(cx, |model, _| model.settings_button_in_top_bar()));
         assert!(

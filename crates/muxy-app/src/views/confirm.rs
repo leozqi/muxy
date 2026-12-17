@@ -156,19 +156,6 @@ pub(crate) async fn prompt_revoke(
     server_prompt(parent, &title, &tr!("Revoke"), &message, cx).await
 }
 
-pub(crate) async fn prompt_add_marketplace(
-    parent: &Parent,
-    repository: &str,
-    cx: &mut AsyncApp,
-) -> Result<bool, String> {
-    let title = tr!("Add %@?", repository);
-    let message = tr!(
-        "Browse will also list the extensions published in the GitHub repository %@. Muxy doesn't review them, and each one can ask for the permissions it lists. Install only from people you trust.",
-        repository
-    );
-    server_prompt(parent, &title, &tr!("Add Marketplace"), &message, cx).await
-}
-
 pub(crate) async fn prompt_enable_push(parent: &Parent, cx: &mut AsyncApp) -> Result<bool, String> {
     let title = tr!("Turn On Push Notifications?");
     let message = tr!(

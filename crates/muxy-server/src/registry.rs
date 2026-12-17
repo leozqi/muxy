@@ -95,15 +95,6 @@ impl Registry {
         events: Sender<ServerEvent>,
         directory: &Path,
     ) -> io::Result<Self> {
-        Self::persistent_with_import(settings, events, directory, crate::LegacyImport::default())
-    }
-
-    pub fn persistent_with_import(
-        settings: ServerSettings,
-        events: Sender<ServerEvent>,
-        directory: &Path,
-        legacy: crate::LegacyImport,
-    ) -> io::Result<Self> {
         let archive = Archive::open(directory, settings.history_budget_bytes)?;
         let resumes = crate::resume::Store::open(directory)?;
         let registry = Self::new(settings, events);
@@ -112,7 +103,6 @@ impl Registry {
             catalog: Arc::new(crate::catalog::Catalog::open(
                 directory,
                 &archive,
-                legacy,
                 Arc::clone(notifier),
             )?),
             activity: Arc::new(crate::activity::Activity::open(

@@ -486,8 +486,6 @@ fn pane_name(content: &PaneContent, title: &str) -> SharedString {
     let kind = match content {
         PaneContent::Terminal { .. } => tr!("Terminal"),
         PaneContent::Settings => tr!("Settings"),
-        PaneContent::Webview(_) => tr!("Extension"),
-        PaneContent::Browser(_) => tr!("Browser"),
         PaneContent::Servers => tr!("Servers"),
     };
     if title.is_empty() || title == kind.as_ref() {

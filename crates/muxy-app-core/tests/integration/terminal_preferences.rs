@@ -38,10 +38,10 @@ fn selection_word_characters_default_migrate_and_survive_preference_edits() -> R
         })?;
         assert_eq!(settings.options.selection_word_chars, characters);
         assert_eq!(TerminalSettings::load_native(&path)?, settings);
-        let (source, skipped) =
-            TerminalSettings::import_supported_source(&settings.legacy_source());
-        assert!(skipped.is_empty());
-        assert_eq!(TerminalSettings::from_legacy_source(&source)?, settings);
+        assert_eq!(
+            TerminalSettings::from_legacy_source(&settings.legacy_source())?,
+            settings
+        );
     }
     let mut settings = TerminalSettings::load_native(&path)?;
     let original = settings.clone();

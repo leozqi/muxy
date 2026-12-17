@@ -259,22 +259,16 @@ fn quick_terminal_replaces_a_missing_owner_only_before_starting_creation() -> Re
 }
 
 #[test]
-fn migration_preserves_original_file_and_pending_creation_directory_and_token() -> Result {
+fn a_saved_pending_creation_keeps_its_directory_and_token() -> Result {
     let directory =
         std::env::temp_dir().join(format!("muxy-client-migration-{}", ProjectId::new()));
     fs::create_dir(&directory)?;
     let (mut state, project) = crate::state_with_project()?;
     state.open_terminal_tab(project)?;
     let pane = state.projects()[0].tabs[0].panes[0].id;
-    let mut legacy = serde_json::to_value(&state)?;
-    legacy["version"] = 1.into();
-    let original = serde_json::to_vec(&legacy)?;
-    fs::write(directory.join("state.json"), &original)?;
     let path = directory.join("desktop-state.json");
-    let mut migrated = store::load(&path)?;
-    assert_eq!(migrated.version(), 3);
-    let initial = migrated.prepare_creation(pane, Path::new("/tmp"));
-    store::save(&path, &migrated)?;
+    let initial = state.prepare_creation(pane, Path::new("/tmp"));
+    store::save(&path, &state)?;
     let mut restored = store::load(&path)?;
     assert_eq!(
         restored.prepare_creation(pane, Path::new("/different")),
@@ -284,7 +278,6 @@ fn migration_preserves_original_file_and_pending_creation_directory_and_token() 
         restored.projects()[0].tabs[0].panes[0].id.creation_token(),
         pane.creation_token()
     );
-    assert_eq!(fs::read(directory.join("state.json"))?, original);
     restored.close_pane(pane)?;
     store::save(&path, &restored)?;
     assert_eq!(

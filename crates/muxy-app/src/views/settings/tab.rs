@@ -5,7 +5,6 @@ use gpui::{
 };
 
 use muxy_ui::command_palette::{CommandPalette, CommandPaletteEvent};
-use muxy_ui::l10n::translate;
 use muxy_ui::picker::{Picker, PickerConfig, PickerEvent, PickerItem, PickerRow};
 use muxy_ui::tr;
 
@@ -250,7 +249,6 @@ impl SettingsTab {
             super::PickerKind::PromptProvider => {
                 self.open_provider_picker(None, request, window, cx);
             }
-            super::PickerKind::FileOpener => self.open_file_opener_picker(request, window, cx),
         }
         cx.notify();
     }
@@ -289,88 +287,6 @@ impl SettingsTab {
                 PickerEvent::Confirmed(selection) => {
                     root.view.update(cx, |view, cx| {
                         view.choose_terminal_option(id, &selection.id, cx);
-                    });
-                    root.dismiss_overlay(window, cx);
-                }
-                PickerEvent::Dismissed => root.dismiss_overlay(window, cx),
-                _ => (),
-            },
-        ));
-        picker.focus_handle(cx).focus(window);
-        self.overlay = Some(SettingsOverlay::Providers {
-            picker,
-            source: request,
-        });
-    }
-
-    fn open_file_opener_picker(
-        &mut self,
-        request: PickerRequest,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let view = self.view.read(cx);
-        let Some(editor) = &view.file_rule_editor else {
-            return;
-        };
-        let current = editor.rule.opener.clone();
-        let mut openers: Vec<(String, String)> = [
-            ("ask".into(), tr!("Always ask").to_string()),
-            (
-                "system.finder".into(),
-                translate(crate::opener::FILE_MANAGER).to_string(),
-            ),
-        ]
-        .into_iter()
-        .chain(
-            view.snapshot
-                .file_openers
-                .iter()
-                .map(|handler| (handler.id.clone(), handler.title.clone())),
-        )
-        .collect();
-        let unavailable = !openers.iter().any(|(id, _)| *id == current);
-        if unavailable {
-            openers.push((
-                current.clone(),
-                super::files::opener_label(&view.snapshot, &current),
-            ));
-        }
-        let (theme, metrics) = (view.theme.clone(), view.metrics);
-        let picker = cx.new(|cx| {
-            Picker::new(
-                PickerConfig::popover("file-opener", tr!("Search openers…")),
-                theme,
-                metrics,
-                cx,
-            )
-        });
-        let items: Vec<_> = openers
-            .into_iter()
-            .map(|(id, label)| {
-                let disabled = unavailable && id == current;
-                PickerItem::Row(PickerRow::new(id, label)).disabled(disabled)
-            })
-            .collect();
-        picker.update(cx, |picker, cx| picker.set_items(items.clone(), cx));
-        self.overlay_subscription = Some(cx.subscribe_in(
-            &picker,
-            window,
-            move |root, picker, event, window, cx| match event {
-                PickerEvent::QueryChanged { query, .. } => {
-                    let query = query.to_lowercase();
-                    let filtered = items.iter().filter(|item| {
-                        matches!(item, PickerItem::Row(row) if query.split_whitespace().all(|word| row.title.to_lowercase().contains(word)))
-                    }).cloned().collect();
-                    picker.update(cx, |picker, cx| picker.set_items(filtered, cx));
-                }
-                PickerEvent::Confirmed(selection) => {
-                    let opener = selection.id.to_string();
-                    root.view.update(cx, |view, cx| {
-                        if let Some(editor) = &mut view.file_rule_editor {
-                            editor.rule.opener = opener;
-                        }
-                        cx.notify();
                     });
                     root.dismiss_overlay(window, cx);
                 }

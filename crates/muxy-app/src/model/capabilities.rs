@@ -5,15 +5,12 @@ use super::AppModel;
 
 fn backend(feature: Feature) -> Capability {
     match feature {
-        Feature::ExtensionScripts => Capability::of(false),
-        Feature::ExtensionWebviews => Capability::of(false),
         Feature::QuickTerminal => muxy_ui::quick_terminal::platform::CAPABILITY,
         Feature::Notifications => muxy_ui::notifications::CAPABILITY,
         Feature::ClipboardImages => muxy_ui::pasteboard::IMAGE_SUBMISSION,
         Feature::CommandLineTool => crate::cli_install::CAPABILITY,
         Feature::Updates => crate::updater::CAPABILITY,
         Feature::AppHiding => Capability::of(cfg!(target_os = "macos")),
-        Feature::BrowserPanes => Capability::of(false),
         Feature::SshRemotes => Capability::of(!cfg!(windows)),
     }
 }

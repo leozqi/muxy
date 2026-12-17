@@ -16,10 +16,7 @@ impl Pane {
     pub fn session(&self) -> Option<SessionId> {
         match self.content {
             PaneContent::Terminal { session } => session,
-            PaneContent::Settings
-            | PaneContent::Webview(_)
-            | PaneContent::Browser(_)
-            | PaneContent::Servers => None,
+            PaneContent::Settings | PaneContent::Servers => None,
         }
     }
 }
@@ -29,7 +26,5 @@ impl Pane {
 pub enum PaneContent {
     Terminal { session: Option<SessionId> },
     Settings,
-    Webview(crate::webview::WebviewDescriptor),
-    Browser(crate::browser::BrowserPane),
     Servers,
 }

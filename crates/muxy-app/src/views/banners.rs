@@ -106,7 +106,7 @@ fn placed(
             .accessibility_id(id)
             .min_w(px(0.0))
             .children(close)
-            .child(model.webview_occlusion()),
+            .child(model.spinner_cover()),
             toast.kind,
             &toast.message,
             toast.body.as_deref(),

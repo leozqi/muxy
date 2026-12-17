@@ -95,7 +95,7 @@ fn card(
                         .child(body),
                 ),
         )
-        .child(model.webview_occlusion())
+        .child(model.spinner_cover())
         .into_any_element(),
     )
 }
@@ -240,7 +240,7 @@ fn minimized_pill(
     let tab = model.window_tab(id).and_then(|tab| model.tab(tab))?;
     let m = model.metrics;
     let theme = &model.theme;
-    let title = model.webview_title(tab, cx).to_owned();
+    let title = model.tab_title(tab, cx).to_owned();
     let label = SharedString::from(format!("{}: {title}", tr!("Restore Pane")));
     let hover = theme.raised();
     let icon = super::tab_activity::icon(
@@ -280,7 +280,7 @@ fn minimized_pill(
             }))
             .child(icon)
             .child(div().min_w(px(0.0)).truncate().child(title))
-            .child(model.webview_occlusion())
+            .child(model.spinner_cover())
             .into_any_element(),
     )
 }

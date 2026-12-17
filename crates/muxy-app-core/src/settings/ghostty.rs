@@ -172,45 +172,6 @@ impl TerminalSettings {
         Ok(output)
     }
 
-    pub fn import_supported_source(source: &str) -> (String, Vec<String>) {
-        let mut output = String::new();
-        let mut skipped = Vec::new();
-        for line in source.lines() {
-            let key = line.split('=').next().unwrap_or_default().trim();
-            if key.is_empty() || key.starts_with('#') {
-                continue;
-            }
-            let supported = matches!(
-                key,
-                "font-family"
-                    | "font-size"
-                    | "adjust-cell-height"
-                    | "font-family-bold"
-                    | "font-family-italic"
-                    | "font-family-bold-italic"
-                    | "font-feature"
-                    | "font-codepoint-map"
-                    | "font-thicken"
-                    | "font-thicken-strength"
-                    | "adjust-cell-width"
-                    | "macos-option-as-alt"
-            ) || options::KEYS.contains(&key);
-            let binding = key == "keybind"
-                && line.split_once('=').is_some_and(|(_, value)| {
-                    TerminalBindings::default()
-                        .read(value.trim())
-                        .is_ok_and(|warning| warning.is_none())
-                });
-            if supported || binding {
-                output.push_str(line);
-                output.push('\n');
-            } else {
-                skipped.push(format!("ghostty.conf: {key}"));
-            }
-        }
-        (output, skipped)
-    }
-
     fn resolve(path: &Path) -> Result<Self> {
         let mut settings = Self::default();
         let mut families = Vec::new();

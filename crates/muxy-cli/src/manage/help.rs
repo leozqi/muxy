@@ -114,7 +114,7 @@ pub(crate) const INSTALL_SKILLS: &str = "Usage: muxy install-skills [--dir DIR].
 Installs the muxy-cli skill, which teaches AI coding agents to use this command,
 into each agent folder that exists: ~/.claude/skills, ~/.codex/skills and
 ~/.agents/skills. --dir adds another skills folder; repeat it for more.
-An installed copy, including the Muxy 1.x skill, is replaced.";
+An installed copy is replaced.";
 pub(crate) const STATUS: &str = "Usage: muxy status <state> [--app APP] [--id ID] [--progress N]
                    [--kind KIND] [--title TEXT] [--msg TEXT]
   state             idle, working, done, blocked, error, or clear

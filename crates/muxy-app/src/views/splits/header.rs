@@ -287,8 +287,6 @@ fn glyph(pane: &Pane, bell: bool, foreground: Hsla, model: &AppModel, _cx: &App)
     let (icon, color) = match pane.content {
         PaneContent::Settings => (Icon::Settings, foreground),
         PaneContent::Servers => (Icon::Network, foreground),
-        PaneContent::Browser(_) => (Icon::Globe, foreground),
-        PaneContent::Webview(_) => (Icon::Puzzle, foreground),
         PaneContent::Terminal { .. } if bell => (Icon::Bell, model.theme.accent),
         PaneContent::Terminal { .. } if pane.proxy => (Icon::Network, model.theme.accent),
         PaneContent::Terminal { .. } => (Icon::Terminal, foreground),

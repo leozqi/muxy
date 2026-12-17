@@ -330,7 +330,7 @@ fn projects_that_appear_on_their_own_are_not_claimed(cx: &mut TestAppContext) {
 
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "Stands in for the marketplace's fetch, which can fail"
+    reason = "Matches the result shape of the remote access query"
 )]
 fn access(enabled: bool, devices: Vec<PairedDevice>) -> RemoteAccessState {
     RemoteAccessState {

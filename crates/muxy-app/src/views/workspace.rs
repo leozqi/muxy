@@ -421,8 +421,8 @@ impl AppModel {
         self.sync_traffic_lights(window);
         self.sync_floating_stack();
         {
-            let _span = crate::profiler::span(crate::profiler::Metric::WorkspaceSyncWebviews);
-            self.sync_webviews(window, cx);
+            let _span = crate::profiler::span(crate::profiler::Metric::WorkspaceSyncSpinners);
+            self.sync_spinners(window, cx);
         }
         self.ensure_settings_tab(window, cx);
         self.prepare_workspace(window, cx);
@@ -529,7 +529,7 @@ impl AppModel {
             .when(self.tab_windows.overlay == Surface::Main, |body| {
                 body.child(titlebar::overlay(overlays::layer(self, window, cx), window))
             })
-            .child(self.apply_webview_regions(cx));
+            .child(self.present_spinners(cx));
         #[cfg(target_os = "linux")]
         let workspace = titlebar::frame::render(
             workspace,

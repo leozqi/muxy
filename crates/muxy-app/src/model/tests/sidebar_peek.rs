@@ -117,12 +117,12 @@ fn an_auto_hiding_expanded_sidebar_floats_in_from_near_the_edge(cx: &mut TestApp
 }
 
 #[gpui::test]
-fn webview_coverage_follows_the_sidebar_as_it_slides_in_and_out(cx: &mut TestAppContext) {
+fn spinner_coverage_follows_the_sidebar_as_it_slides_in_and_out(cx: &mut TestAppContext) {
     let (view, cx) = open(FLOATING, cx);
     view.read_with(cx, |model, _| {
         let edge = model.sidebar_peek.edge.get().expect("hover target");
         let near_edge = point(edge.left() + px(1.0), edge.center().y);
-        let regions = model.webviews.occlusions.borrow();
+        let regions = model.spinner_occlusion.occlusions.borrow();
         assert!(
             regions
                 .iter()
@@ -143,7 +143,7 @@ fn webview_coverage_follows_the_sidebar_as_it_slides_in_and_out(cx: &mut TestApp
         let card = island(cx).expect("sidebar in motion");
         let offset = card.size.width / 4.0;
         view.read_with(cx, |model, _| {
-            let regions = model.webviews.occlusions.borrow();
+            let regions = model.spinner_occlusion.occlusions.borrow();
             let covered = |x| {
                 regions.iter().any(|(_, cover)| {
                     !cover.pointer_only && cover.bounds.contains(&point(x, card.center().y))

@@ -378,7 +378,7 @@ impl AppModel {
         let (sender, receiver) = async_channel::bounded(1);
         self.send(
             self.project_server_or_local(project),
-            Work::ExtensionClient(sender),
+            Work::AuxiliaryClient(sender),
             cx,
         );
         cx.spawn(async move |this, cx| {

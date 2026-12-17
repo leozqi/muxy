@@ -1184,7 +1184,7 @@ pub(crate) fn floating(
             model,
             cx,
         ))
-        .child(model.webview_occlusion_except(Some(model.agents_panel.owner.entity_id())));
+        .child(model.spinner_cover_except(Some(model.agents_panel.owner.entity_id())));
     Some(panel.into_any_element())
 }
 

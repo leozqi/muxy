@@ -125,24 +125,8 @@ impl Keymap {
         self.0.get(id)
     }
 
-    pub fn unassigned(&self, id: &str) -> bool {
-        self.1.get(id).is_some_and(String::is_empty)
-    }
-
-    pub fn with_unassigned(&self, id: &str) -> Result<Self> {
-        if !extension_action(id) {
-            return Err(Error::new(
-                "keymap",
-                "only extension shortcuts can be unassigned",
-            ));
-        }
-        let mut overrides = self.1.clone();
-        overrides.insert(id.into(), String::new());
-        Self::from_overrides(overrides)
-    }
-
     pub fn with_binding(&self, id: &str, chord: Option<KeyChord>) -> Result<Self> {
-        if shortcuts::find(id).is_none() && !extension_action(id) && !command_action(id) {
+        if shortcuts::find(id).is_none() && !command_action(id) {
             return Err(Error::new("keymap", "unknown action"));
         }
         if command_action(id)
@@ -165,7 +149,7 @@ impl Keymap {
             }
         }
         let resolved = Self::from_overrides(overrides)?;
-        if reset && !extension_action(id) && resolved.binding(id) != Self::default().binding(id) {
+        if reset && resolved.binding(id) != Self::default().binding(id) {
             return Err(Error::new(
                 format!("keymap.{id}"),
                 "the default shortcut is assigned to another action; reset that action first",
@@ -198,36 +182,14 @@ impl Keymap {
         &self.1
     }
 
-    pub fn reset_swapped_close_shortcuts(path: &std::path::Path) -> Result<bool> {
-        let error = |error| Error::new("keymap", error);
-        let document = crate::settings::document::read_document(path).map_err(error)?;
-        if close_shortcuts_reset(&document).is_none() {
-            return Ok(false);
-        }
-        crate::settings::document::edit_document(path, |document| {
-            let Some(keymap) = close_shortcuts_reset(document) else {
-                return Ok(false);
-            };
-            document.insert("keymap".into(), toml::Value::Table(keymap));
-            Ok(true)
-        })
-        .map_err(error)
-    }
-
     fn from_overrides(mut overrides: BTreeMap<String, String>) -> Result<Self> {
         overrides.retain(|name, _| !RETIRED.contains(&name.as_str()));
         let mut keymap = Self(Self::default().0, overrides.clone());
         let mut explicit = BTreeMap::new();
         for (name, value) in overrides {
             let key = format!("keymap.{name}");
-            if shortcuts::find(&name).is_none()
-                && !extension_action(&name)
-                && !command_action(&name)
-            {
+            if shortcuts::find(&name).is_none() && !command_action(&name) {
                 return Err(Error::new(&key, "unknown action"));
-            }
-            if value.is_empty() && extension_action(&name) {
-                continue;
             }
             let chord: KeyChord = value
                 .parse()
@@ -325,33 +287,6 @@ const FORMER_LINUX_DEFAULTS: [(&str, &str); 2] = [
     ("switch_worktree", "cmd-alt-w"),
 ];
 
-fn close_shortcuts_reset(document: &toml::Table) -> Option<toml::Table> {
-    let keymap = document.get("keymap")?.as_table()?;
-    let defaults = Keymap::default();
-    let pairs = [
-        (ShortcutId::CloseTab, ShortcutId::ClosePane),
-        (ShortcutId::ClosePane, ShortcutId::CloseTab),
-    ];
-    let swapped = pairs.iter().any(|(action, other)| {
-        keymap
-            .get(action.name())
-            .and_then(toml::Value::as_str)
-            .and_then(|value| value.parse::<KeyChord>().ok())
-            .is_some_and(|chord| defaults.chord(*other) == Some(&chord))
-    });
-    if !swapped {
-        return None;
-    }
-    let mut reset = keymap.clone();
-    for (action, _) in pairs {
-        reset.remove(action.name());
-    }
-    toml::Value::Table(reset.clone())
-        .try_into::<Keymap>()
-        .is_ok()
-        .then_some(reset)
-}
-
 fn former_linux_default(name: &str, value: &str) -> bool {
     !cfg!(target_os = "macos") && FORMER_LINUX_DEFAULTS.contains(&(name, value))
 }
@@ -445,10 +380,6 @@ fn overlaps(left: &Shortcut, right: &Shortcut) -> bool {
     })
 }
 
-fn extension_action(id: &str) -> bool {
-    id.starts_with("extension.") && id.len() <= 300 && id.split('.').count() >= 3
-}
-
 fn command_action(id: &str) -> bool {
     id.strip_prefix("command.")
         .is_some_and(super::commands::valid_id)
@@ -458,13 +389,9 @@ fn same_scope(left: &str, right: &str) -> bool {
     if command_action(left) || command_action(right) {
         return true;
     }
-    match (extension_action(left), extension_action(right)) {
-        (true, true) => false,
-        (true, false) | (false, true) => true,
-        (false, false) => shortcuts::find(left)
-            .zip(shortcuts::find(right))
-            .is_some_and(|(left, right)| overlaps(left, right)),
-    }
+    shortcuts::find(left)
+        .zip(shortcuts::find(right))
+        .is_some_and(|(left, right)| overlaps(left, right))
 }
 
 impl ShortcutSettings for Keymap {
@@ -473,7 +400,7 @@ impl ShortcutSettings for Keymap {
             return Vec::new();
         };
         let Some(shortcut) = shortcuts::find(id) else {
-            return if extension_action(id) || command_action(id) {
+            return if command_action(id) {
                 vec![primary.as_str().to_owned()]
             } else {
                 Vec::new()

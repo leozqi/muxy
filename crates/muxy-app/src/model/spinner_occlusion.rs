@@ -3,19 +3,19 @@ use std::rc::Rc;
 
 use gpui::{Context, Window};
 use muxy_app_core::Tab;
-use muxy_ui::webview::Cover;
+use muxy_ui::occlusion::Cover;
 
 use super::AppModel;
 
 type Occlusion = (Option<gpui::EntityId>, Cover);
 #[derive(Default)]
-pub(crate) struct Webviews {
+pub(crate) struct SpinnerOcclusion {
     pub occlusions: Rc<RefCell<Vec<Occlusion>>>,
 }
 
 impl AppModel {
-    pub(crate) fn sync_webviews(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.webviews.occlusions.borrow_mut().clear();
+    pub(crate) fn sync_spinners(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.spinner_occlusion.occlusions.borrow_mut().clear();
         let coverage = self.coverage();
         let resizing = self.resizing_surfaces(window, cx);
         self.spinners
@@ -35,7 +35,7 @@ impl AppModel {
                 .is_some_and(|view| view.read(cx).sizing(window).resize_state().is_active())
     }
 
-    pub(crate) fn webview_title<'a>(&'a self, tab: &'a Tab, cx: &'a gpui::App) -> &'a str {
+    pub(crate) fn tab_title<'a>(&'a self, tab: &'a Tab, cx: &'a gpui::App) -> &'a str {
         if let Some(title) = &tab.custom_title {
             return title;
         }
@@ -53,16 +53,13 @@ impl AppModel {
 }
 
 impl AppModel {
-    pub(crate) fn webview_occlusion(&self) -> gpui::AnyElement {
-        self.webview_occlusion_except(None)
+    pub(crate) fn spinner_cover(&self) -> gpui::AnyElement {
+        self.spinner_cover_except(None)
     }
 
-    pub(crate) fn webview_occlusion_except(
-        &self,
-        except: Option<gpui::EntityId>,
-    ) -> gpui::AnyElement {
+    pub(crate) fn spinner_cover_except(&self, except: Option<gpui::EntityId>) -> gpui::AnyElement {
         use gpui::{IntoElement, Styled};
-        let occlusions = self.webviews.occlusions.clone();
+        let occlusions = self.spinner_occlusion.occlusions.clone();
         gpui::canvas(
             move |bounds, _, _| occlusions.borrow_mut().push((except, bounds.into())),
             |_, (), _, _| (),
@@ -74,9 +71,9 @@ impl AppModel {
         .into_any_element()
     }
 
-    pub(crate) fn apply_webview_regions(&self, _cx: &gpui::App) -> gpui::AnyElement {
+    pub(crate) fn present_spinners(&self, _cx: &gpui::App) -> gpui::AnyElement {
         use gpui::{IntoElement, Styled};
-        let covers = self.webviews.occlusions.clone();
+        let covers = self.spinner_occlusion.occlusions.clone();
         let spinners = self.spinners.clone();
         gpui::canvas(
             |_, _, _| (),

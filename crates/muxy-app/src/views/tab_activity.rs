@@ -325,7 +325,7 @@ impl Spinners {
         }
     }
 
-    pub(crate) fn present(&self, covers: &[(Option<gpui::EntityId>, muxy_ui::webview::Cover)]) {
+    pub(crate) fn present(&self, covers: &[(Option<gpui::EntityId>, muxy_ui::occlusion::Cover)]) {
         let mut registry = self.0.borrow_mut();
         let blocked = registry.blocked;
         registry.natives.retain(|native| {
@@ -434,7 +434,7 @@ impl Spinners {
         clippy::unused_self,
         reason = "GPUI clips its own overlays; only AppKit needs this hook"
     )]
-    pub(crate) fn present(&self, _covers: &[(Option<gpui::EntityId>, muxy_ui::webview::Cover)]) {}
+    pub(crate) fn present(&self, _covers: &[(Option<gpui::EntityId>, muxy_ui::occlusion::Cover)]) {}
 
     pub(super) fn glyph_in(
         &self,

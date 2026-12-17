@@ -29,18 +29,6 @@ fn allowed(name: &str, roots: &[&str]) -> bool {
         })
 }
 
-const LEGACY_ROOTS: &[&str] = &[
-    "settings.json",
-    "projects.json",
-    "workspaces.json",
-    "project-groups.json",
-    "keybindings.json",
-    "command-shortcuts.json",
-    "ghostty.conf",
-    "worktrees",
-    "logos",
-];
-
 fn failure(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     message.into()
 }
@@ -141,7 +129,7 @@ pub(super) fn write(destination: &Path, files: &Files, restore: Restore) -> Resu
     Ok(())
 }
 
-pub(super) fn read(source: &Path) -> Result<(Files, bool, Restore)> {
+pub(super) fn read(source: &Path) -> Result<(Files, Restore)> {
     let file = File::open(source)?;
     if file.metadata()?.len() > MAX_BYTES {
         return Err(failure(&tr!("Backup exceeds 64 MiB")));
@@ -159,21 +147,18 @@ pub(super) fn read(source: &Path) -> Result<(Files, bool, Restore)> {
         file.take(1024 * 1024 + 1).read_to_end(&mut bytes)?;
         serde_json::from_slice(&bytes)?
     };
-    let legacy = match manifest["schemaVersion"].as_u64() {
-        Some(1) => true,
-        Some(2) if manifest["format"].as_str() == Some("muxy.configuration") => false,
-        _ => {
-            return Err(failure(&tr!(
-                "This backup format is not supported by this version of Muxy"
-            )));
-        }
-    };
+    if manifest["schemaVersion"].as_u64() != Some(2)
+        || manifest["format"].as_str() != Some("muxy.configuration")
+    {
+        return Err(failure(&tr!(
+            "This backup format is not supported by this version of Muxy"
+        )));
+    }
     let names: Vec<String> = serde_json::from_value(manifest["files"].clone())?;
     if names.len() > MAX_FILES {
         return Err(failure(&tr!("Backup contains too many entries")));
     }
     let names: HashSet<String> = names.into_iter().collect();
-    let roots = if legacy { LEGACY_ROOTS } else { ROOTS };
     let mut files = Files::new();
     let mut seen = HashSet::new();
     let mut size = 0;
@@ -193,10 +178,7 @@ pub(super) fn read(source: &Path) -> Result<(Files, bool, Restore)> {
         if entry.is_dir() || name == "manifest.json" || name.starts_with("__MACOSX/") {
             continue;
         }
-        if !allowed(&name, roots) || !itself_and_folders(&name).any(|root| names.contains(root)) {
-            if legacy {
-                continue;
-            }
+        if !allowed(&name, ROOTS) || !itself_and_folders(&name).any(|root| names.contains(root)) {
             return Err(failure(&tr!("Unexpected backup entry: %@", &name)));
         }
         if entry.size() > MAX_FILE_BYTES || size + entry.size() > MAX_BYTES {
@@ -220,20 +202,18 @@ pub(super) fn read(source: &Path) -> Result<(Files, bool, Restore)> {
         if !safe_name(&name) {
             return Err(failure(&tr!("Invalid manifest path")));
         }
-        if allowed(&name, roots) && !seen.contains(&name) && !folders.contains(name.as_str()) {
+        if allowed(&name, ROOTS) && !seen.contains(&name) && !folders.contains(name.as_str()) {
             return Err(failure(&tr!("Backup is missing %@", &name)));
         }
     }
-    let restore = if legacy {
-        Restore::Merge
-    } else if manifest["complete"].as_bool().unwrap_or(false) {
+    let restore = if manifest["complete"].as_bool().unwrap_or(false) {
         Restore::Complete
     } else if manifest["merge"].as_bool().unwrap_or(false) {
         Restore::Merge
     } else {
         Restore::Partial
     };
-    Ok((files, legacy, restore))
+    Ok((files, restore))
 }
 
 fn itself_and_folders(name: &str) -> impl Iterator<Item = &str> {

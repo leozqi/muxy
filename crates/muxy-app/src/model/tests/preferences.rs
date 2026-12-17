@@ -816,7 +816,6 @@ fn settings_picker_outside_split(direction: Direction, cx: &mut TestAppContext) 
     model.read_with(cx, |model, _| {
         let coverage = model.coverage();
         assert!(coverage.hides_terminal_scroll());
-        assert!(coverage.hides_webviews());
         assert!(coverage.hides_spinners());
     });
     let pane = cx.debug_bounds("settings-view").expect("settings bounds");

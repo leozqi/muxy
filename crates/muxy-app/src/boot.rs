@@ -48,17 +48,7 @@ impl Boot {
                 .unwrap_or_else(|| std::path::Path::new(".")),
         );
         let profile = state_path.parent().ok_or("Missing profile directory")?;
-        let migration = crate::backup::migrate_installed(profile).unwrap_or_else(|error| {
-            Some(
-                tr!(
-                    "Muxy 1.x was not imported. Try again from Settings → Backup & Restore. %@",
-                    error.to_string()
-                )
-                .to_string(),
-            )
-        });
-        let import_message = crate::backup::apply_pending(profile)?.or(migration);
-        reset_close_shortcuts_once(profile);
+        let import_message = crate::backup::apply_pending(profile)?;
         let fresh = is_fresh_profile(&state_path);
         let state = store::load(&state_path)?;
         let settings =
@@ -99,21 +89,8 @@ impl Boot {
     }
 }
 
-const CLOSE_SHORTCUTS_CHECKED: &str = "close-shortcuts-checked";
-
 fn is_fresh_profile(state_path: &std::path::Path) -> bool {
-    !state_path.exists() && !state_path.with_file_name("state.json").exists()
-}
-
-fn reset_close_shortcuts_once(profile: &std::path::Path) {
-    let checked = profile.join(CLOSE_SHORTCUTS_CHECKED);
-    if checked.exists() {
-        return;
-    }
-    let settings = profile.join("settings.toml");
-    if muxy_app_core::settings::Keymap::reset_swapped_close_shortcuts(&settings).is_ok() {
-        let _ = std::fs::write(checked, b"");
-    }
+    !state_path.exists()
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -325,7 +302,7 @@ pub(crate) fn attach_tag() -> u64 {
 
 #[derive(Debug)]
 pub(crate) enum Work {
-    ExtensionClient(async_channel::Sender<Option<Client>>),
+    AuxiliaryClient(async_channel::Sender<Option<Client>>),
     FileConnection(async_channel::Sender<Result<Client, String>>),
     WriteInput {
         channel: ChannelId,
@@ -450,7 +427,7 @@ pub(crate) enum Work {
 impl Work {
     pub(crate) fn name(&self) -> &'static str {
         match self {
-            Self::ExtensionClient(..) => "ExtensionClient",
+            Self::AuxiliaryClient(..) => "AuxiliaryClient",
             Self::FileConnection(..) => "FileConnection",
             Self::WriteInput { .. } => "WriteInput",
             Self::ReadActivity => "ReadActivity",
@@ -760,7 +737,7 @@ fn worker_with_ssh(
                         }
                     }
                     _ if requested != generation => Vec::new(),
-                    Work::ExtensionClient(reply) => {
+                    Work::AuxiliaryClient(reply) => {
                         let _ = reply.try_send(client.clone());
                         Vec::new()
                     }
@@ -1012,7 +989,7 @@ fn open_connection(
                         Ok(client)
                     } else {
                         client.disconnect();
-                        Err("server changed while connecting extensions".into())
+                        Err("server changed while opening an auxiliary connection".into())
                     }
                 });
             if let Err(error) = reply.try_send(connection)
@@ -1451,7 +1428,7 @@ fn perform(work: Work, client: &Client, target: &Target) -> Option<Update> {
         | Work::Disconnect
         | Work::ReconnectAfterUpdate(_)
         | Work::Connected(_)
-        | Work::ExtensionClient(_)
+        | Work::AuxiliaryClient(_)
         | Work::FileConnection(_)
         | Work::Event(_)
         | Work::Stop

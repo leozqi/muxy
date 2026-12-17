@@ -1,8 +1,6 @@
-mod legacy;
 mod projects;
 
-pub use legacy::{import_projects, import_settings, import_shell, merge_legacy_files};
-pub use projects::{remap_project_settings, remap_settings};
+pub use projects::remap_settings;
 
 use std::path::{Path, PathBuf};
 
@@ -11,13 +9,6 @@ use serde::{Deserialize, Serialize};
 use crate::settings::{Settings, TerminalSettings};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-
-#[derive(Debug, Default)]
-pub struct ImportReport {
-    pub imported: usize,
-    pub skipped: Vec<String>,
-    pub attention: Vec<String>,
-}
 
 pub fn settings_source(settings: &Settings) -> Result<String> {
     settings.validate()?;

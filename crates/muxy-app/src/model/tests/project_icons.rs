@@ -138,7 +138,7 @@ fn project_icons_wait_for_remote_creation_and_retry_after_file_reconnection(
             .image(model.state.project(local).expect("local project"))
             .expect("local icon");
         model.set_file_client_for_test(remote, client, 2);
-        model.extension_connected(remote, cx);
+        model.sync_project_icons(cx);
         assert_eq!(
             model
                 .project_icons

@@ -31,14 +31,6 @@ impl Coverage {
         self.modal() || self.composer.is_some()
     }
 
-    pub(crate) fn hides_webviews(self) -> bool {
-        self.modal() || self.composer == Some(ComposerLayer::Floating)
-    }
-
-    pub(crate) fn hides_overlay_webviews(self) -> bool {
-        self.dialog
-    }
-
     pub(crate) fn hides_spinners(self) -> bool {
         self.overlay == Some(OverlayLayer::Unmarked)
             || self.composer == Some(ComposerLayer::Floating)
@@ -90,12 +82,10 @@ impl AppModel {
 mod tests {
     use super::{ComposerLayer, Coverage, OverlayLayer};
 
-    fn answers(coverage: Coverage) -> [bool; 6] {
+    fn answers(coverage: Coverage) -> [bool; 4] {
         [
             coverage.modal(),
             coverage.hides_terminal_scroll(),
-            coverage.hides_webviews(),
-            coverage.hides_overlay_webviews(),
             coverage.hides_spinners(),
             coverage.blocks_pane_drag(),
         ]
@@ -118,16 +108,16 @@ mod tests {
     #[test]
     fn each_layer_hides_and_blocks_what_it_covers() {
         let cases = [
-            ("nothing", Coverage::default(), [false; 6]),
+            ("nothing", Coverage::default(), [false; 4]),
             (
                 "marked overlay",
                 overlay(OverlayLayer::Marked),
-                [true, true, true, false, false, true],
+                [true, true, false, true],
             ),
             (
                 "unmarked overlay",
                 overlay(OverlayLayer::Unmarked),
-                [true, true, true, false, true, true],
+                [true, true, true, true],
             ),
             (
                 "dialog",
@@ -135,22 +125,22 @@ mod tests {
                     dialog: true,
                     ..Coverage::default()
                 },
-                [true, true, true, true, false, true],
+                [true, true, false, true],
             ),
             (
                 "floating composer",
                 composer(ComposerLayer::Floating),
-                [false, true, true, false, true, true],
+                [false, true, true, true],
             ),
             (
                 "panel composer closing",
                 composer(ComposerLayer::PanelClosing),
-                [false, true, false, false, false, true],
+                [false, true, false, true],
             ),
             (
                 "unpinned panel composer",
                 composer(ComposerLayer::LoosePanel),
-                [false, true, false, false, false, false],
+                [false, true, false, false],
             ),
         ];
         for (layer, coverage, expected) in cases {

@@ -9,8 +9,6 @@ use super::{Category, SettingsEvent, SettingsView, tab::SettingsTab};
 pub(crate) enum Action {
     Export,
     Choose,
-    Legacy,
-    LegacyProjects,
     Confirm,
     Cancel,
 }
@@ -27,18 +25,6 @@ pub(super) fn rows(view: &SettingsView, cx: &mut Context<SettingsView>) -> Vec<A
             "backup-restore",
             tr_key!("Restore backup"),
             vec![(tr!("Choose file…"), Action::Choose)],
-        ),
-        (
-            "backup-legacy",
-            tr_key!("Import from Muxy 1.x"),
-            vec![
-                (tr!("Import installed 1.x"), Action::Legacy),
-                (
-                    tr!("Import projects and workspaces"),
-                    Action::LegacyProjects,
-                ),
-                (tr!("Choose file…"), Action::Choose),
-            ],
         ),
     ] {
         if !view.matches(Category::Backup, row) {
@@ -135,10 +121,7 @@ impl SettingsTab {
         let Some(profile) = profile else { return };
         self.view.update(cx, |view, cx| {
             view.backup_busy = true;
-            if matches!(
-                action,
-                Action::Choose | Action::Legacy | Action::LegacyProjects
-            ) {
+            if matches!(action, Action::Choose) {
                 view.backup_import = None;
             }
             view.set_error("backup-restore", None, cx);
@@ -176,7 +159,7 @@ impl SettingsTab {
                     files: true,
                     directories: false,
                     multiple: false,
-                    prompt: Some(tr!("Choose Muxy backup or 1.x settings.json")),
+                    prompt: Some(tr!("Choose Muxy backup")),
                 });
                 cx.spawn(async move |root, cx| {
                     let result = async {
@@ -197,44 +180,6 @@ impl SettingsTab {
                     }
                     .await;
                     let _ = root.update(cx, |root, cx| root.backup_prepared(result, cx));
-                })
-                .detach();
-            }
-            Action::Legacy => {
-                cx.spawn(async move |root, cx| {
-                    let result = cx
-                        .background_executor()
-                        .spawn(async move {
-                            crate::backup::prepare_installed(&profile)
-                                .map(Some)
-                                .map_err(|error| error.to_string())
-                        })
-                        .await;
-                    let _ = root.update(cx, |root, cx| root.backup_prepared(result, cx));
-                })
-                .detach();
-            }
-            Action::LegacyProjects => {
-                cx.spawn(async move |root, cx| {
-                    let import = cx
-                        .background_executor()
-                        .spawn(async move {
-                            crate::backup::installed_projects().map_err(|error| error.to_string())
-                        })
-                        .await;
-                    let _ = root.update(cx, |root, cx| {
-                        let result = import.and_then(|import| {
-                            let (projects, workspaces) = root
-                                .model
-                                .update(cx, |model, cx| model.import_legacy_projects(&import, cx))
-                                .map_err(|error| error.to_string())??;
-                            import
-                                .summary(projects, workspaces)
-                                .map(Some)
-                                .map_err(|error| error.to_string())
-                        });
-                        root.backup_finished(result, cx);
-                    });
                 })
                 .detach();
             }

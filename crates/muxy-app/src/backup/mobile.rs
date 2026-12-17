@@ -1,11 +1,11 @@
 use std::path::Path;
 
-use muxy_app_core::backup::{ImportReport, Result};
+use muxy_app_core::backup::Result;
 use muxy_protocol::RemoteAccessSettings;
 use muxy_ui::tr;
 use serde_json::{Map, Value};
 
-use super::{Files, archive};
+use super::archive;
 
 pub(super) const FILE: &str = "mobile-settings.json";
 
@@ -38,38 +38,6 @@ pub(super) fn current(profile: &Path) -> Result<RemoteAccessSettings> {
     parse(&serde_json::to_vec(&serde_json::json!({
         "enabled": value["enabled"], "port": value["port"]
     }))?)
-}
-
-pub(super) fn migrate(
-    profile: &Path,
-    source: &mut Map<String, Value>,
-    files: &mut Files,
-    report: &mut ImportReport,
-) -> Result<()> {
-    let mut settings = current(profile)?;
-    let mut changed = false;
-    for (key, field) in [
-        ("app.muxy.mobile.serverEnabled", "enabled"),
-        ("app.muxy.mobile.serverPort", "port"),
-    ] {
-        let Some(value) = source.remove(key) else {
-            continue;
-        };
-        let mut candidate = serde_json::to_value(settings)?;
-        candidate[field] = value;
-        match parse(&serde_json::to_vec(&candidate)?) {
-            Ok(candidate) => {
-                settings = candidate;
-                changed = true;
-                report.imported += 1;
-            }
-            Err(_) => report.skipped.push(key.into()),
-        }
-    }
-    if changed {
-        files.insert(FILE.into(), serde_json::to_vec_pretty(&settings)?);
-    }
-    Ok(())
 }
 
 pub(crate) fn apply_mobile_settings(

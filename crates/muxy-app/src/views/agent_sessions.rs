@@ -134,7 +134,7 @@ pub(crate) fn panel_content(
                 }
             }))
             .child(frame)
-            .child(model.webview_occlusion()),
+            .child(model.spinner_cover()),
     )
     .into_any_element()
 }
@@ -331,7 +331,7 @@ pub(crate) fn floating(
                 .child(header)
                 .child(body(model, cx)),
         )
-        .child(model.webview_occlusion())
+        .child(model.spinner_cover())
         .into_any_element(),
     )
 }

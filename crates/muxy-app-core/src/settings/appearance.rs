@@ -79,13 +79,6 @@ pub enum AgentsPanelDensity {
     Compact,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExtensionsLayout {
-    Grid,
-    List,
-}
-
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentsPanelDock {
@@ -117,8 +110,6 @@ pub struct Appearance {
     pub sidebar_collapsed_style: SidebarCollapsedStyle,
     pub sidebar_auto_hide: bool,
     pub status_bar_visible: bool,
-    pub rail_enabled: bool,
-    pub rail_expanded: bool,
     pub pane_headers: bool,
     pub open_in_app_button: bool,
     pub top_bar_buttons_visible: bool,
@@ -137,8 +128,6 @@ pub struct Appearance {
     pub sidebar_footer_visible: bool,
     pub sidebar_focus: bool,
     pub sidebar_project_order: ProjectOrder,
-    pub extension_sidebar: String,
-    pub language: String,
     pub agents_panel_visible: bool,
     pub agents_panel_detached: bool,
     pub agents_panel_dock: AgentsPanelDock,
@@ -159,8 +148,6 @@ pub struct Appearance {
     pub agent_sessions_width: Option<f32>,
     pub agent_sessions_height: Option<f32>,
     pub agent_sessions_providers: Vec<muxy_protocol::AgentProvider>,
-    pub extensions_installed_layout: ExtensionsLayout,
-    pub extensions_browse_layout: ExtensionsLayout,
 }
 
 impl Default for Appearance {
@@ -174,8 +161,6 @@ impl Default for Appearance {
             sidebar_collapsed_style: SidebarCollapsedStyle::default(),
             sidebar_auto_hide: false,
             status_bar_visible: true,
-            rail_enabled: true,
-            rail_expanded: false,
             pane_headers: true,
             open_in_app_button: true,
             top_bar_buttons_visible: true,
@@ -194,8 +179,6 @@ impl Default for Appearance {
             sidebar_footer_visible: true,
             sidebar_focus: false,
             sidebar_project_order: ProjectOrder::default(),
-            extension_sidebar: String::new(),
-            language: String::new(),
             agents_panel_visible: true,
             agents_panel_detached: false,
             agents_panel_dock: AgentsPanelDock::default(),
@@ -219,8 +202,6 @@ impl Default for Appearance {
                 .into_iter()
                 .filter(|provider| crate::agent_sessions::supported(*provider))
                 .collect(),
-            extensions_installed_layout: ExtensionsLayout::List,
-            extensions_browse_layout: ExtensionsLayout::Grid,
         }
     }
 }

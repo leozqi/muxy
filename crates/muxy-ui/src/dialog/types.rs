@@ -7,16 +7,6 @@ pub enum ConfirmationResponse {
     },
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ConsentResponse {
-    AllowAndRemember,
-    Allow,
-    Cancel,
-    DenyAndRemember,
-    Block,
-    Trust,
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct DialogOptions {
     pub title: String,

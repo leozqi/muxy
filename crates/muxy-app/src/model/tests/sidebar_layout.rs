@@ -42,7 +42,7 @@ fn collapsed_project_tiles_fill_their_squares(cx: &mut TestAppContext) {
     assert_eq!(sidebar.size.width, metrics.sidebar_collapsed_width());
     let square = metrics.scaled(34.0);
     let remote = (!cfg!(windows)).then_some("remote-servers-section");
-    for selector in ["project-row-0", "sidebar-extensions", "settings-button"]
+    for selector in ["project-row-0", "settings-button"]
         .into_iter()
         .chain(remote)
     {

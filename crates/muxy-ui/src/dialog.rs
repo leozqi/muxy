@@ -22,8 +22,8 @@ mod message;
 )]
 mod prompt;
 pub use crate::dialog_types::{
-    ADDITIONAL_PROMPT_LIMIT, ConfirmationResponse, ConsentResponse, DialogOptions, PromptCheckbox,
-    PromptChoices, PromptPicker, PromptResponse,
+    ADDITIONAL_PROMPT_LIMIT, ConfirmationResponse, DialogOptions, PromptCheckbox, PromptChoices,
+    PromptPicker, PromptResponse,
 };
 pub use ask::{Parent, Question, ask, choose};
 #[cfg(any(test, feature = "test-support"))]
@@ -45,73 +45,6 @@ impl Drop for Confirmation {
                 .endSheet_returnCode(&self.alert.window(), self.dismissal);
         }
     }
-}
-
-fn consent_choice(response: NSModalResponse, block: bool) -> ConsentResponse {
-    let index = response - NSAlertFirstButtonReturn;
-    match (index, block) {
-        (..0 | 2 | 5.., _) => ConsentResponse::Cancel,
-        (_, true) => ConsentResponse::Block,
-        (0, false) => ConsentResponse::AllowAndRemember,
-        (1, false) => ConsentResponse::Allow,
-        (3, false) => ConsentResponse::DenyAndRemember,
-        (_, false) => ConsentResponse::Trust,
-    }
-}
-
-pub fn consent(
-    window: &mut gpui::Window,
-    _cx: &mut gpui::App,
-    title: &str,
-    message: &str,
-    block_label: &str,
-    _style: Style<'_>,
-    on_complete: impl FnOnce(ConsentResponse) + 'static,
-) -> io::Result<Confirmation> {
-    let main_thread = MainThreadMarker::new()
-        .ok_or_else(|| io::Error::other("native dialogs require the main thread"))?;
-    let parent = parent_window(window)?;
-    let alert = NSAlert::new(main_thread);
-    alert.setMessageText(&NSString::from_str(title));
-    message::show(&alert, &parent, message, None, main_thread);
-    alert.setAlertStyle(NSAlertStyle::Warning);
-    for (label, key) in [
-        (tr!("Allow & Remember"), "\r"),
-        (tr!("Allow"), ""),
-        (tr!("Cancel"), "\u{1b}"),
-        (tr!("Deny & Remember"), ""),
-    ] {
-        alert
-            .addButtonWithTitle(&NSString::from_str(&label))
-            .setKeyEquivalent(&NSString::from_str(key));
-    }
-    let trust = alert.addButtonWithTitle(&NSString::from_str(&tr!("Always Allow This Extension…")));
-    trust.setKeyEquivalent(&NSString::from_str(""));
-    trust.setHasDestructiveAction(true);
-    alert.setShowsSuppressionButton(true);
-    let suppression = alert.suppressionButton();
-    if let Some(button) = &suppression {
-        button.setTitle(&NSString::from_str(block_label));
-    }
-    let completed = Rc::new(Cell::new(false));
-    let finished = Rc::clone(&completed);
-    let callback = Cell::new(Some(on_complete));
-    let handler = RcBlock::new(move |response| {
-        finished.set(true);
-        let block = suppression
-            .as_ref()
-            .is_some_and(|button| button.state() == NSControlStateValueOn);
-        if let Some(callback) = callback.take() {
-            callback(consent_choice(response, block));
-        }
-    });
-    alert.beginSheetModalForWindow_completionHandler(&parent, Some(&handler));
-    Ok(Confirmation {
-        alert,
-        parent,
-        completed,
-        dismissal: NSAlertFirstButtonReturn + 2,
-    })
 }
 
 fn parent_window(window: &gpui::Window) -> io::Result<Retained<NSWindow>> {
@@ -232,35 +165,6 @@ fn classify(response: NSModalResponse, dont_ask_again: bool) -> ConfirmationResp
 
 fn checked_if_confirmed(response: NSModalResponse, checked: bool) -> Option<bool> {
     (response == NSAlertFirstButtonReturn).then_some(checked)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn consent_buttons_map_to_main_choices_and_block_overrides_allowing_and_trust() {
-        let button = |index| NSAlertFirstButtonReturn + index;
-        let choices = [
-            ConsentResponse::AllowAndRemember,
-            ConsentResponse::Allow,
-            ConsentResponse::Cancel,
-            ConsentResponse::DenyAndRemember,
-            ConsentResponse::Trust,
-        ];
-        for (index, choice) in (0..).zip(choices) {
-            assert_eq!(consent_choice(button(index), false), choice);
-            let blocked = if choice == ConsentResponse::Cancel {
-                ConsentResponse::Cancel
-            } else {
-                ConsentResponse::Block
-            };
-            assert_eq!(consent_choice(button(index), true), blocked);
-        }
-        assert_eq!(consent_choice(0, false), ConsentResponse::Cancel);
-        assert_eq!(consent_choice(button(5), false), ConsentResponse::Cancel);
-        assert_eq!(consent_choice(button(7), true), ConsentResponse::Cancel);
-    }
 }
 
 #[derive(Debug)]

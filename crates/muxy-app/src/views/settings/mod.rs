@@ -5,7 +5,6 @@ mod backup;
 mod catalog;
 mod commands;
 mod composer;
-mod files;
 mod keyboard;
 mod layout;
 mod pickers;
@@ -134,7 +133,6 @@ pub(crate) struct Snapshot {
     pub(crate) server_update: Option<String>,
     pub(crate) pending_server_fields: HashSet<String>,
     pub(crate) ai_installed: Vec<&'static str>,
-    pub(crate) file_openers: Vec<muxy_app_core::opener::FileHandler>,
 }
 
 pub(crate) struct SettingsView {
@@ -168,7 +166,6 @@ pub(crate) struct SettingsView {
     pub(crate) errors: HashMap<String, String>,
     recording: Option<String>,
     command_editor: Option<muxy_app_core::settings::CustomCommand>,
-    file_rule_editor: Option<files::RuleEditor>,
     focus_initialized: bool,
     compact: bool,
     picker_anchors: HashMap<PickerKind, PickerAnchor>,
@@ -280,7 +277,6 @@ impl SettingsView {
             errors: HashMap::new(),
             recording: None,
             command_editor: None,
-            file_rule_editor: None,
             focus_initialized: false,
             compact: false,
             picker_anchors: [
@@ -291,7 +287,6 @@ impl SettingsView {
                 PickerKind::AiProvider(crate::repository_actions::Action::Commit),
                 PickerKind::AiProvider(crate::repository_actions::Action::CreatePullRequest),
                 PickerKind::PromptProvider,
-                PickerKind::FileOpener,
             ]
             .into_iter()
             .chain(pickers::FontSlot::ALL.map(PickerKind::Font))
@@ -323,14 +318,6 @@ impl SettingsView {
                 if multiline { input.multiline() } else { input }
             });
             let changed = cx.subscribe(&input, move |pane: &mut Self, _, event, cx| {
-                if id == "file-pattern" {
-                    match event {
-                        InputEvent::Submitted => pane.save_file_rule(cx),
-                        InputEvent::Cancelled => pane.cancel_file_rule(cx),
-                        InputEvent::Changed => cx.notify(),
-                    }
-                    return;
-                }
                 if matches!(id, "command-name" | "command-text") {
                     match event {
                         InputEvent::Submitted => pane.save_command(cx),
@@ -526,7 +513,6 @@ impl SettingsView {
             self.errors.remove(id);
             match id {
                 "commands" => self.command_editor = None,
-                "file-rules" => self.file_rule_editor = None,
                 "font-codepoint-map" => self.codepoint_editor = None,
                 "terminal-keybindings" => self.binding_editor = None,
                 "terminal-reset" => {
@@ -824,7 +810,6 @@ fn announced_error(note: gpui::Div, id: &str, error: &str) -> accessibility::Liv
 
 fn field_ids() -> impl Iterator<Item = (&'static str, bool)> {
     [
-        "file-pattern",
         "command-name",
         "command-text",
         "composer-font",
@@ -980,7 +965,6 @@ mod tests {
                 PickerKind::AiProvider(crate::repository_actions::Action::Commit),
                 PickerKind::AiProvider(crate::repository_actions::Action::CreatePullRequest),
                 PickerKind::PromptProvider,
-                PickerKind::FileOpener,
             ])
             .map(PickerKind::id);
         let padding = [

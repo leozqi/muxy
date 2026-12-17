@@ -24,7 +24,6 @@ pub struct Settings {
     pub panes: PaneSettings,
     pub clipboard: ClipboardSettings,
     pub openers: OpenerSettings,
-    pub browser: super::BrowserSettings,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub servers: Vec<super::ServerEntry>,
 }
@@ -288,7 +287,6 @@ impl Settings {
     pub fn validate(&self) -> Result<()> {
         self.quick_terminal.validate()?;
         self.composer.validate()?;
-        self.browser.validate()?;
         self.validate_commands()?;
         self.validate_servers()?;
         for (name, value, minimum) in [
@@ -325,12 +323,6 @@ impl Settings {
         self.composer.validate()?;
         crate::settings::document::save_section(path, "composer", &self.composer)
             .map_err(|error| Error::new("composer", error))
-    }
-
-    pub fn save_browser(&self, path: &Path) -> Result<()> {
-        self.browser.validate()?;
-        crate::settings::document::save_section(path, "browser", &self.browser)
-            .map_err(|error| Error::new("browser", error))
     }
 
     pub fn save_panes(&self, path: &Path) -> Result<()> {
@@ -383,8 +375,6 @@ pub struct OpenerSettings {
     #[serde(skip_serializing)]
     pub file: String,
     pub project_target: Option<String>,
-    pub always_ask: bool,
-    pub file_rules: Vec<crate::opener::FileRule>,
 }
 
 impl Default for OpenerSettings {
@@ -393,8 +383,6 @@ impl Default for OpenerSettings {
             url: "system.browser".into(),
             file: String::new(),
             project_target: None,
-            always_ask: false,
-            file_rules: Vec::new(),
         }
     }
 }

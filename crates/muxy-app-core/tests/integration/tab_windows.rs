@@ -1,6 +1,5 @@
 use std::error::Error;
 
-use muxy_app_core::browser::BrowserPane;
 use muxy_app_core::{
     AppState, Direction, FloatScope, PaneDrop, PaneId, ProjectId, ServerId, SessionMove, TabId,
     TabPlace, WindowBounds,
@@ -560,8 +559,8 @@ fn only_terminals_float() -> TestResult {
     let (mut state, project) = crate::state_with_project()?;
     let a = state.open_terminal_tab(project)?;
     let terminal = first_pane(&state, a)?;
-    let (_, page) = state.open_browser(project, BrowserPane::new(None, None), true)?;
-    let page_tab = state.pane_tab(page).ok_or("tab")?;
+    let page_tab = state.show_settings_tab(Some(project), "Settings")?;
+    let page = first_pane(&state, page_tab)?;
     assert!(state.float_pane(page, FloatScope::Project).is_err());
     assert!(state.float_tab(page_tab, FloatScope::Project).is_err());
     let floated = state.split_pane(terminal, Direction::Right)?;
@@ -574,11 +573,6 @@ fn only_terminals_float() -> TestResult {
     assert!(state.move_pane_to(page, docked).is_err());
     assert!(state.move_pane_to(page, PaneDrop::Swap(floated)).is_err());
     assert!(state.move_pane_to(floated, PaneDrop::Swap(page)).is_err());
-    assert!(
-        state
-            .split_browser(floated, BrowserPane::new(None, None), false)
-            .is_err()
-    );
     assert_eq!(state.pane_tab(page), Some(page_tab));
     Ok(())
 }

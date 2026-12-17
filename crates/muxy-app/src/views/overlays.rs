@@ -138,11 +138,11 @@ pub(crate) struct Mark(());
 )]
 impl Mark {
     pub(crate) fn of(self, model: &AppModel) -> AnyElement {
-        model.webview_occlusion()
+        model.spinner_cover()
     }
 
     pub(crate) fn of_except(self, model: &AppModel, owner: gpui::EntityId) -> AnyElement {
-        model.webview_occlusion_except(Some(owner))
+        model.spinner_cover_except(Some(owner))
     }
 }
 

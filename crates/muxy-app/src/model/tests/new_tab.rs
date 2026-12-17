@@ -690,37 +690,33 @@ fn sidebar_add_project_menu_and_remote_button_remain_separate(cx: &mut TestAppCo
         cx.run_until_parked();
         let sidebar = cx.debug_bounds("workspace-sidebar").expect("sidebar");
         let hosts = cx.debug_bounds("sidebar-host-filter").expect("host filter");
-        let extensions = cx.debug_bounds("sidebar-extensions").expect("extensions");
         let remote = cx.debug_bounds("remote-servers-section").expect("remote");
         let settings = cx.debug_bounds("settings-button").expect("settings");
         assert!(cx.debug_bounds("sidebar-add-project").is_none());
         assert!(cx.debug_bounds("remote-servers-dot").is_some());
-        for button in [hosts, extensions, remote, settings] {
+        for button in [hosts, remote, settings] {
             assert!(button.left() >= sidebar.left());
             assert!(button.right() <= sidebar.right());
             assert!(button.top() >= sidebar.top());
             assert!(button.bottom() <= sidebar.bottom());
         }
         assert_eq!(remote.size, settings.size);
-        assert_eq!(extensions.size, settings.size);
         assert_eq!(hosts.size, settings.size);
         if expanded {
             assert!(hosts.left() - sidebar.left() < remote.size.width);
-            assert!(hosts.right() <= extensions.left());
-            assert!(extensions.right() <= remote.left());
+            assert!(hosts.right() <= remote.left());
             assert!(remote.right() <= settings.left());
             assert!(sidebar.right() - settings.right() < settings.size.width);
-            for button in [hosts, extensions, remote] {
+            for button in [hosts, remote] {
                 assert_eq!(button.top(), settings.top());
             }
             let metrics = view.read_with(cx, |model, _| model.metrics);
             assert_eq!(settings.size.height, metrics.control_large());
             assert_eq!(sidebar.bottom() - settings.bottom(), metrics.spacing3());
         } else {
-            assert!(hosts.bottom() < extensions.top());
-            assert!(extensions.bottom() < remote.top());
+            assert!(hosts.bottom() < remote.top());
             assert!(remote.bottom() < settings.top());
-            for button in [hosts, extensions, remote] {
+            for button in [hosts, remote] {
                 assert_eq!(button.left(), settings.left());
             }
         }

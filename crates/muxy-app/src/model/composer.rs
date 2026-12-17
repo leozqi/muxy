@@ -928,7 +928,7 @@ impl AppModel {
                     }
                 }))
                 .child(view.clone())
-                .child(self.webview_occlusion()),
+                .child(self.spinner_cover()),
         )
         .into_any_element()
     }

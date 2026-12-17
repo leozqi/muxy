@@ -25,12 +25,6 @@ use muxy_protocol::{
     UnreadableFile, WireCatalogPage,
 };
 
-#[derive(Clone, Debug, Default)]
-pub struct LegacyImport {
-    pub projects: Vec<ProjectDescriptor>,
-    pub sessions: BTreeMap<SessionId, ProjectId>,
-}
-
 #[derive(Clone, Debug)]
 struct Creation {
     info: SessionInfo,
@@ -171,50 +165,25 @@ impl State {
         Ok(())
     }
 
-    fn import(&mut self, legacy: LegacyImport, archive: &Archive) -> io::Result<()> {
-        for project in legacy.projects {
-            if project.home {
-                if self.legacy_home.replace(project.id).is_some() {
-                    return Err(io::Error::other(
-                        "legacy snapshot has multiple Home projects",
-                    ));
-                }
-                self.projects.remove(&self.home);
-                self.home = project.id;
-                self.home_placeholder = false;
-            }
-            if self.projects.insert(project.id, project).is_some() {
-                return Err(io::Error::other("duplicate legacy project identity"));
-            }
-        }
-        for id in archive
-            .ids()?
-            .into_iter()
-            .chain(legacy.sessions.keys().copied())
-            .collect::<BTreeSet<_>>()
-        {
-            let project = legacy.sessions.get(&id).copied().unwrap_or(self.home);
-            let directory = self
-                .projects
-                .get(&project)
-                .ok_or_else(|| io::Error::other("unknown legacy session owner"))?
-                .directory
-                .clone();
+    fn recover_archived_sessions(&mut self, archive: &Archive) -> io::Result<()> {
+        let project = self.home;
+        let directory = &self
+            .projects
+            .get(&project)
+            .ok_or_else(|| io::Error::other("missing Home project"))?
+            .directory;
+        for id in archive.ids()? {
             self.sessions.insert(
                 id,
                 Membership {
                     info: SessionInfo {
                         id,
                         project,
-                        directory,
+                        directory: directory.clone(),
                     },
                     ended_at: None,
                     name: None,
-                    status: if archive.contains(id) {
-                        SessionStatus::Ended
-                    } else {
-                        SessionStatus::Unavailable
-                    },
+                    status: SessionStatus::Ended,
                 },
             );
         }
@@ -253,7 +222,6 @@ impl Catalog {
     pub(crate) fn open(
         directory: &Path,
         archive: &Archive,
-        legacy: LegacyImport,
         notifier: Arc<Notifier>,
     ) -> io::Result<Self> {
         let path = directory.join(muxy_protocol::CATALOG_FILE);
@@ -261,13 +229,11 @@ impl Catalog {
             Ok(bytes) => match parse(&bytes) {
                 Ok(state) => (state, None),
                 Err(error) => {
-                    let state = fresh(LegacyImport::default(), archive)?;
+                    let state = fresh(archive)?;
                     (state, Some(crate::unreadable::set_aside(&path, &error)?))
                 }
             },
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                (fresh(legacy, archive)?, None)
-            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (fresh(archive)?, None),
             Err(error) => return Err(error),
         };
         state.restore_placeholder(&path);
@@ -421,11 +387,11 @@ fn parse(bytes: &[u8]) -> io::Result<State> {
     Ok(state)
 }
 
-fn fresh(legacy: LegacyImport, archive: &Archive) -> io::Result<State> {
+fn fresh(archive: &Archive) -> io::Result<State> {
     let home =
         std::env::home_dir().ok_or_else(|| io::Error::other("home directory unavailable"))?;
     let mut state = State::fresh(&home);
-    state.import(legacy, archive)?;
+    state.recover_archived_sessions(archive)?;
     Ok(state)
 }
 

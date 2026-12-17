@@ -2,7 +2,7 @@ use muxy_protocol::{
     ErrorCode, OperationId, ProjectDescriptor, ProjectId, ProjectIntent, ProjectMutation,
     ProjectPatch, ServerPath,
 };
-use muxy_server::{LegacyImport, Registry, ServerSettings};
+use muxy_server::{Registry, ServerSettings};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
@@ -18,16 +18,15 @@ impl Fixture {
         fs::create_dir(&path)?;
         Ok(Self(path))
     }
-    fn registry(&self, legacy: LegacyImport) -> Result<Registry> {
+    fn registry(&self) -> Result<Registry> {
         let (events, _) = mpsc::channel();
-        Ok(Registry::persistent_with_import(
+        Ok(Registry::persistent(
             ServerSettings {
                 default_shell: Some(support::shell()),
                 ..ServerSettings::default()
             },
             events,
             &self.0.join("sessions"),
-            legacy,
         )?)
     }
 }
@@ -59,7 +58,7 @@ fn intent(mutation: ProjectMutation) -> ProjectIntent {
 #[test]
 fn exact_identity_duplicate_paths_private_catalog_and_idempotent_mutations() -> Result {
     let fixture = Fixture::new()?;
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let before = registry.read_catalog(None, None)?;
     let first = project(&fixture.0);
     let second = project(&fixture.0);
@@ -104,7 +103,7 @@ fn exact_identity_duplicate_paths_private_catalog_and_idempotent_mutations() -> 
         );
     }
     drop(registry);
-    let reopened = fixture.registry(LegacyImport::default())?;
+    let reopened = fixture.registry()?;
     let after = reopened.read_catalog(None, None)?;
     assert_eq!((after.server, after.home), (before.server, before.home));
     assert!(
@@ -130,7 +129,7 @@ fn exact_identity_duplicate_paths_private_catalog_and_idempotent_mutations() -> 
 fn deleting_and_recreating_home_keeps_a_usable_v2_catalog_without_restoring_the_project() -> Result
 {
     let fixture = Fixture::new()?;
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let initial = registry.read_catalog(None, None)?;
     let directory = initial
         .into_catalog()
@@ -148,7 +147,7 @@ fn deleting_and_recreating_home_keeps_a_usable_v2_catalog_without_restoring_the_
     registry.mutate_project(&intent(ProjectMutation::Delete(home.id)))?;
     drop(registry);
 
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let wire = registry.read_catalog(None, None)?;
     wire.validate().map_err(|_| "invalid v2 catalog")?;
     assert_ne!(wire.home, home.id);
@@ -176,7 +175,7 @@ fn deleting_and_recreating_home_keeps_a_usable_v2_catalog_without_restoring_the_
 #[test]
 fn a_legacy_catalog_rewrite_preserves_absence_but_never_hides_an_edited_home() -> Result {
     let fixture = Fixture::new()?;
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let id = registry.read_catalog(None, None)?.home;
     drop(registry);
     let path = fixture.0.join("sessions/catalog.json");
@@ -190,7 +189,7 @@ fn a_legacy_catalog_rewrite_preserves_absence_but_never_hides_an_edited_home() -
             stored["projects"][id.to_string()]["name"] = "Personal".into();
         }
         fs::write(&path, serde_json::to_vec(&stored)?)?;
-        let registry = fixture.registry(LegacyImport::default())?;
+        let registry = fixture.registry()?;
         let wire = registry.read_catalog(None, None)?;
         assert_eq!(wire.home, id);
         let projects = wire.into_catalog().map_err(|_| "catalog")?.projects;
@@ -206,7 +205,7 @@ fn a_legacy_catalog_rewrite_preserves_absence_but_never_hides_an_edited_home() -
 #[test]
 fn failed_creation_is_replayed_after_restart_even_when_the_folder_now_exists() -> Result {
     let fixture = Fixture::new()?;
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let folder = fixture.0.join("later");
     let project = project(&folder);
     let create = intent(ProjectMutation::Create(project.clone()));
@@ -215,7 +214,7 @@ fn failed_creation_is_replayed_after_restart_even_when_the_folder_now_exists() -
     drop(registry);
 
     fs::create_dir(&folder)?;
-    let registry = fixture.registry(LegacyImport::default())?;
+    let registry = fixture.registry()?;
     let revision = registry.catalog_revision();
     let replayed = registry.mutate_project(&create).unwrap_err();
     assert_eq!(replayed.to_reply(), failure.to_reply());
@@ -246,49 +245,6 @@ fn failed_creation_is_replayed_after_restart_even_when_the_folder_now_exists() -
             .iter()
             .any(|stored| stored == &project)
     );
-    Ok(())
-}
-
-#[test]
-fn import_preserves_legacy_home_and_rejects_missing_membership_without_committing() -> Result {
-    let fixture = Fixture::new()?;
-    let mut second = project(&fixture.0);
-    second.home = true;
-    let session = muxy_protocol::SessionId::new(99).ok_or("ID")?;
-    let first = project(&fixture.0);
-    let legacy = LegacyImport {
-        projects: vec![first.clone(), second.clone()],
-        sessions: [(session, second.id)].into(),
-    };
-    let registry = fixture.registry(legacy.clone())?;
-    registry.mutate_project(&intent(ProjectMutation::Delete(first.id)))?;
-    drop(registry);
-    let registry = fixture.registry(legacy)?;
-    let wire = registry.read_catalog(None, None)?;
-    wire.validate().map_err(|_| "invalid v2 catalog")?;
-    assert_eq!(wire.legacy_home, Some(second.id));
-    assert_eq!(
-        registry
-            .list_project_sessions(second.id, None, None)?
-            .sessions[0]
-            .info
-            .id,
-        session
-    );
-    let projects = wire.into_catalog().map_err(|_| "catalog")?.projects;
-    second.home = false;
-    assert_eq!(projects, vec![second]);
-    drop(registry);
-    let invalid = Fixture::new()?;
-    assert!(
-        invalid
-            .registry(LegacyImport {
-                projects: vec![],
-                sessions: [(session, first.id)].into()
-            })
-            .is_err()
-    );
-    assert!(!invalid.0.join("sessions/catalog.json").exists());
     Ok(())
 }
 

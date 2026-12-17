@@ -778,7 +778,7 @@ pub(super) fn label(moving: Moving, model: &AppModel, cx: &App) -> SharedString 
         }
         Moving::Tab(tab) => model
             .tab(tab)
-            .map(|tab| SharedString::from(model.webview_title(tab, cx).to_owned()))
+            .map(|tab| SharedString::from(model.tab_title(tab, cx).to_owned()))
             .unwrap_or_default(),
     }
 }
@@ -818,8 +818,6 @@ fn pane_icon(content: &muxy_app_core::PaneContent) -> Icon {
         muxy_app_core::PaneContent::Settings | muxy_app_core::PaneContent::Servers => {
             Icon::Settings
         }
-        muxy_app_core::PaneContent::Webview(_) => Icon::Puzzle,
-        muxy_app_core::PaneContent::Browser(_) => Icon::Globe,
     }
 }
 
@@ -888,7 +886,7 @@ pub(crate) fn overlay(model: &AppModel, window: &Window, cx: &App) -> AnyElement
     let lifted = gesture
         .pointer
         .and_then(|_| lifted_pane(model, gesture, here));
-    let occlusions = model.webviews.occlusions.clone();
+    let occlusions = model.spinner_occlusion.occlusions.clone();
     let main = here == model.window.window_id();
     let painted = canvas(
         move |_, _, _| {
@@ -1034,7 +1032,7 @@ fn chip(
     let reach = size(px(ghost::WIDTH), model.metrics.control_large());
     let across = side(position.x, reach.width, viewport.width);
     let down = side(position.y, reach.height, viewport.height);
-    let occlusions = model.webviews.occlusions.clone();
+    let occlusions = model.spinner_occlusion.occlusions.clone();
     let body = div()
         .relative()
         .child(ghost::chip_body(

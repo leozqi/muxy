@@ -27,7 +27,6 @@ pub(crate) enum Change {
     AgentsPanelDensity(muxy_app_core::settings::AgentsPanelDensity),
     AgentsPanelOption(AgentsPanelToggle, bool),
     StatusBar(bool),
-    Rail(bool),
     PaneHeaders(bool),
     OpenInAppButton(bool),
     TopBarButtons(bool),
@@ -39,13 +38,6 @@ pub(crate) enum Change {
     Terminal(&'static str, String),
     TerminalEdit(TerminalEdit),
     ResetTerminal,
-    FileRule {
-        previous: Option<String>,
-        rule: muxy_app_core::opener::FileRule,
-    },
-    RemoveFileRule(String),
-    MoveFileRule(String, bool),
-    AlwaysAskFiles(bool),
     ProjectTarget(String),
     Directory(muxy_app_core::settings::NewPaneDirectory),
     InsertPathRecents(bool),
@@ -53,7 +45,6 @@ pub(crate) enum Change {
     Binding(String, Option<muxy_app_core::settings::KeyChord>),
     Command(muxy_app_core::settings::CustomCommand),
     RemoveCommand(String),
-    Unassign(String),
     ShellIntegration(bool),
     ResumePrograms(bool),
 }
@@ -357,7 +348,6 @@ impl AppModel {
                 .iter()
                 .map(|provider| provider.id)
                 .collect(),
-            file_openers: Vec::new(),
         }
     }
 
@@ -467,7 +457,6 @@ impl AppModel {
         } else {
             let theme_change = matches!(change, Change::Theme(..));
             let target_change = matches!(change, Change::ProjectTarget(_));
-            let file_change = matches!(change, Change::FileRule { .. });
             let ai_change = matches!(&change, Change::Field(id, _) if is_ai_prompt_field(id));
             let result = self.apply_preference(change, cx);
             let error = result.err().map(|error| error.to_string());
@@ -476,8 +465,6 @@ impl AppModel {
                 saved = false;
                 if theme_change {
                     self.fail(tr!("Could not save theme: %@", &error).to_string(), cx);
-                } else if file_change {
-                    self.fail(tr!("Could not save file rule: %@", &error).to_string(), cx);
                 } else if target_change {
                     self.fail(
                         tr!("Could not save the default app: %@", &error).to_string(),
@@ -513,10 +500,7 @@ impl AppModel {
         let theme_changed = matches!(change, Change::Theme(..));
         let bindings_changed = matches!(
             change,
-            Change::Binding(..)
-                | Change::Unassign(_)
-                | Change::Command(_)
-                | Change::RemoveCommand(_)
+            Change::Binding(..) | Change::Command(_) | Change::RemoveCommand(_)
         );
         match change {
             Change::QuickNumber(id, value) => {
@@ -615,10 +599,6 @@ impl AppModel {
                 settings.appearance.status_bar_visible = value;
                 settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
             }
-            Change::Rail(value) => {
-                settings.appearance.rail_enabled = value;
-                settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
-            }
             Change::PaneHeaders(value) => {
                 settings.appearance.pane_headers = value;
                 settings.appearance = settings.appearance.save_changes(&self.appearance, &path)?;
@@ -653,59 +633,6 @@ impl AppModel {
             Change::CloseBehavior(value) => {
                 settings.window.close_behavior = value;
                 settings.save_window(&path)?;
-            }
-            Change::FileRule { previous, rule } => {
-                let rule = muxy_app_core::opener::FileRule {
-                    pattern: rule.pattern.trim().to_owned(),
-                    ..rule
-                };
-                rule.validate()?;
-                let rules = &mut settings.openers.file_rules;
-                let keep = |existing: &muxy_app_core::opener::FileRule| {
-                    !existing.pattern.eq_ignore_ascii_case(&rule.pattern)
-                        && !previous
-                            .as_ref()
-                            .is_some_and(|pattern| existing.pattern.eq_ignore_ascii_case(pattern))
-                };
-                let position = previous
-                    .as_ref()
-                    .and_then(|pattern| {
-                        rules
-                            .iter()
-                            .position(|rule| rule.pattern.eq_ignore_ascii_case(pattern))
-                    })
-                    .map_or(0, |position| {
-                        rules[..position]
-                            .iter()
-                            .filter(|existing| keep(existing))
-                            .count()
-                    });
-                rules.retain(keep);
-                rules.insert(position, rule);
-                settings.save_openers(&path)?;
-            }
-            Change::RemoveFileRule(pattern) => {
-                settings
-                    .openers
-                    .file_rules
-                    .retain(|rule| rule.pattern != pattern);
-                settings.save_openers(&path)?;
-            }
-            Change::MoveFileRule(pattern, up) => {
-                let rules = &mut settings.openers.file_rules;
-                if let Some(index) = rules.iter().position(|rule| rule.pattern == pattern) {
-                    let next = if up {
-                        index.saturating_sub(1)
-                    } else {
-                        (index + 1).min(rules.len() - 1)
-                    };
-                    rules.swap(index, next);
-                }
-                settings.save_openers(&path)?;
-            }
-            Change::AlwaysAskFiles(value) => {
-                settings.openers.always_ask = value;
-                settings.save_openers(&path)?;
             }
             Change::ProjectTarget(value) => {
                 settings.openers.project_target = Some(value);
@@ -751,10 +678,6 @@ impl AppModel {
                 settings.validate_command_shortcuts(&self.terminal)?;
                 settings.keymap.save(&path)?;
                 cx.set_menus(crate::menus());
-            }
-            Change::Unassign(id) => {
-                settings.keymap = settings.keymap.with_unassigned(&id)?;
-                settings.keymap.save(&path)?;
             }
             Change::Field(id @ ("worktree-template" | "worktree-folder"), value) => {
                 if id == "worktree-template" {
@@ -1404,7 +1327,6 @@ fn change_id(change: &Change) -> &str {
         Change::AgentsPanelIcon(_) => "agents-panel-icon",
         Change::AgentsPanelDensity(_) => "agents-panel-density",
         Change::StatusBar(_) => "status-bar",
-        Change::Rail(_) => "rail",
         Change::PaneHeaders(_) => "pane-headers",
         Change::OpenInAppButton(_) => "open-in-app-button",
         Change::TopBarButtons(_) => "top-bar-buttons",
@@ -1413,10 +1335,6 @@ fn change_id(change: &Change) -> &str {
         Change::SidebarFooter(_) => "sidebar-footer",
         Change::ConfirmProcess(_) => "confirm-process",
         Change::CloseBehavior(_) => "close-behavior",
-        Change::FileRule { .. } | Change::RemoveFileRule(_) | Change::MoveFileRule(..) => {
-            "file-rules"
-        }
-        Change::AlwaysAskFiles(_) => "always-ask-files",
         Change::ProjectTarget(_) => "project-target",
         Change::Directory(_) => "directory",
         Change::InsertPathRecents(_) => "insert-path-recents",
@@ -1431,7 +1349,7 @@ fn change_id(change: &Change) -> &str {
             TerminalEdit::CodepointMap { .. } => "font-codepoint-map",
             TerminalEdit::Binding { .. } => "terminal-keybindings",
         },
-        Change::Binding(id, _) | Change::Unassign(id) => id,
+        Change::Binding(id, _) => id,
         Change::ShellIntegration(_) => "shell-integration",
         Change::ResumePrograms(_) => "resume-programs",
     }

@@ -3,8 +3,8 @@ use std::{cell::RefCell, collections::HashMap, io, rc::Rc};
 use gpui::{App, AppContext, AsyncApp, Global, WeakEntity, Window, WindowId};
 
 pub use crate::dialog_types::{
-    ADDITIONAL_PROMPT_LIMIT, ConfirmationResponse, ConsentResponse, DialogOptions, PromptCheckbox,
-    PromptChoices, PromptPicker, PromptResponse,
+    ADDITIONAL_PROMPT_LIMIT, ConfirmationResponse, DialogOptions, PromptCheckbox, PromptChoices,
+    PromptPicker, PromptResponse,
 };
 use crate::{
     controls::Style,
@@ -276,58 +276,6 @@ pub fn confirm_with_checkbox(
     )
 }
 
-pub fn consent(
-    window: &mut Window,
-    cx: &mut App,
-    title: &str,
-    message: &str,
-    block_label: &str,
-    style: Style<'_>,
-    on_complete: impl FnOnce(ConsentResponse) + 'static,
-) -> io::Result<Confirmation> {
-    show(
-        window,
-        cx,
-        title,
-        message,
-        &[
-            tr!("Allow & Remember").to_string(),
-            tr!("Allow").to_string(),
-            tr!("Cancel").to_string(),
-            tr!("Deny & Remember").to_string(),
-            tr!("Always Allow This Extension…").to_string(),
-        ],
-        Request {
-            choices: PromptChoices {
-                picker: None,
-                checkboxes: vec![PromptCheckbox {
-                    label: block_label.into(),
-                    checked: false,
-                    enabled: true,
-                }],
-            },
-            cancel: Some(2),
-            default: Some(2),
-            danger: Some(4),
-            ..Request::new(style)
-        },
-        move |answer| {
-            on_complete(
-                match (answer.index, answer.checked.first() == Some(&true)) {
-                    (None | Some(2), _) => ConsentResponse::Cancel,
-                    (_, true) => ConsentResponse::Block,
-                    (Some(0), false) => ConsentResponse::AllowAndRemember,
-                    (Some(1), false) => ConsentResponse::Allow,
-                    (Some(3), false) => ConsentResponse::DenyAndRemember,
-                    (Some(4), false) => ConsentResponse::Trust,
-                    _ => ConsentResponse::Cancel,
-                },
-            );
-        },
-    )
-}
-
-#[allow(clippy::too_many_arguments, reason = "Prompt fields and GPUI context")]
 pub fn confirm_with_prompt(
     window: &mut Window,
     cx: &mut App,

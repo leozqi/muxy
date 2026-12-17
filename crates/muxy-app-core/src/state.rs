@@ -1305,10 +1305,7 @@ impl AppState {
                 }
                 Ok(())
             }
-            PaneContent::Settings
-            | PaneContent::Webview(_)
-            | PaneContent::Browser(_)
-            | PaneContent::Servers => Err(AppError::NotTerminal(pane)),
+            PaneContent::Settings | PaneContent::Servers => Err(AppError::NotTerminal(pane)),
         }
     }
 

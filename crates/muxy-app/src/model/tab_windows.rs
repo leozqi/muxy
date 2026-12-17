@@ -386,7 +386,7 @@ impl AppModel {
         let Some(tab) = self.tab(tab) else {
             return String::new();
         };
-        let title = self.webview_title(tab, cx);
+        let title = self.tab_title(tab, cx);
         if title.is_empty() {
             project.name.clone()
         } else {
