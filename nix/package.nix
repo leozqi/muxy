@@ -27,6 +27,8 @@ rustPlatform.buildRustPackage {
     mkdir -p "$ZIG_GLOBAL_CACHE_DIR"
   '';
   preCheck = ''
+    # The catalog tests require an existing home directory.
+    export HOME="$(mktemp -d "$TMPDIR/muxy-test-home.XXXXXXXX")"
     export MUXY_TEST_BUSYBOX_BIN=${busybox}/bin
   '';
   env = {
