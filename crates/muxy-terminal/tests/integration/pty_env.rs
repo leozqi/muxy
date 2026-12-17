@@ -13,8 +13,11 @@ fn removed_variables_are_not_inherited_from_the_servers_own_environment()
         .map(|(name, _)| name)
         .find(|name| name == "HOME" || name == "PATH")
         .ok_or("the test process has neither HOME nor PATH")?;
+    let program = std::env::var_os("MUXY_TEST_BUSYBOX_BIN")
+        .map(|bin| PathBuf::from(bin).join("env"))
+        .unwrap_or_else(|| PathBuf::from("/usr/bin/env"));
     let pty = Pty::spawn(SpawnRequest {
-        program: PathBuf::from("/usr/bin/env"),
+        program,
         args: Vec::new(),
         cwd: std::env::temp_dir(),
         env: vec![("MUXY_PTY_KEPT".into(), "1".into())],
