@@ -406,8 +406,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn login_path_comes_from_the_fallback_shell() {
-        let path = read_login_path(Path::new("/bin/sh")).unwrap();
-        assert!(std::env::split_paths(&path).any(|folder| folder == Path::new("/usr/bin")));
+        let shell = crate::test_support::unix_tool("sh");
+        let path = read_login_path(&shell).unwrap();
+        assert!(std::env::split_paths(&path).any(|folder| folder.is_absolute()));
     }
 
     #[test]

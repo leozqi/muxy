@@ -478,7 +478,7 @@ mod unix_tests {
         let other = root.join("other");
         std::fs::create_dir_all(&inner)?;
         std::fs::create_dir_all(&other)?;
-        let mut child = std::process::Command::new("/bin/sleep")
+        let mut child = std::process::Command::new(crate::test_support::unix_tool("sleep"))
             .arg("30")
             .current_dir(&inner)
             .spawn()?;

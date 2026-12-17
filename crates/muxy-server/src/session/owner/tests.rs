@@ -28,7 +28,7 @@ impl Fixture {
             program: if cfg!(windows) {
                 crate::test_support::shell()
             } else {
-                "/bin/cat".into()
+                crate::test_support::unix_tool("cat")
             },
             args: Vec::new(),
             cwd: directory,

@@ -1,5 +1,11 @@
 use std::path::{Path, PathBuf};
 
+pub(crate) fn unix_tool(name: &str) -> PathBuf {
+    std::env::var_os("MUXY_TEST_BUSYBOX_BIN")
+        .map_or_else(|| PathBuf::from("/bin"), PathBuf::from)
+        .join(name)
+}
+
 pub(crate) fn shell() -> PathBuf {
     if cfg!(windows) {
         let system = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());

@@ -1,4 +1,4 @@
-{ lib, rustPlatform, pkg-config, gitMinimal, zig_0_17, ghostty, src }:
+{ lib, rustPlatform, pkg-config, gitMinimal, zig_0_17, ghostty, busybox, src }:
 
 rustPlatform.buildRustPackage {
   pname = "muxy-server";
@@ -25,6 +25,9 @@ rustPlatform.buildRustPackage {
   preBuild = ''
     export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
     mkdir -p "$ZIG_GLOBAL_CACHE_DIR"
+  '';
+  preCheck = ''
+    export MUXY_TEST_BUSYBOX_BIN=${busybox}/bin
   '';
   env = {
     CARGO_INCREMENTAL = "0";
