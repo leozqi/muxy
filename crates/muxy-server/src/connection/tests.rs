@@ -445,7 +445,10 @@ fn a_metadata_watcher_hears_titles_of_sessions_it_does_not_show()
     let shell = directory.join("shell");
     std::fs::write(
         &shell,
-        "#!/bin/sh\nprintf '\\033]0;lazygit\\007'\nexec /bin/sleep 60\n",
+        format!(
+            "#!/bin/sh\nprintf '\\033]0;lazygit\\007'\nexec '{}' 60\n",
+            crate::test_support::unix_tool("sleep").display()
+        ),
     )?;
     std::fs::set_permissions(&shell, std::fs::Permissions::from_mode(0o700))?;
     let (sender, _requests) = mpsc::channel();
