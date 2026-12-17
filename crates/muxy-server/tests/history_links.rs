@@ -9,11 +9,13 @@ use muxy_server::{
 };
 use std::fmt::Write;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
+
+#[path = "support/output_shell.rs"]
+mod output_shell;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -45,8 +47,7 @@ impl Fixture {
         }
         fs::write(directory.join("output"), output)?;
         let shell = directory.join("shell");
-        fs::write(&shell, "#!/bin/sh\ncat output\nexec /bin/sleep 60\n")?;
-        fs::set_permissions(&shell, fs::Permissions::from_mode(0o700))?;
+        output_shell::write(&shell, "")?;
         let (events, _) = mpsc::channel();
         let registry = Registry::new(
             ServerSettings {

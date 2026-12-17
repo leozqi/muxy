@@ -3,10 +3,12 @@
 use muxy_protocol::{HistoryCursor, ImageFrame, PlaybackState, ProjectId, Size};
 use muxy_server::{Registry, ServerSettings, SessionCommand, SessionHandle};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
+
+#[path = "support/output_shell.rs"]
+mod output_shell;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -39,8 +41,7 @@ fn a_session_lists_an_animation_and_hands_out_its_frames() -> Result {
     fs::create_dir(&directory)?;
     fs::write(directory.join("output"), ANIMATION)?;
     let shell = directory.join("shell");
-    fs::write(&shell, "#!/bin/sh\ncat output\nexec /bin/sleep 60\n")?;
-    fs::set_permissions(&shell, fs::Permissions::from_mode(0o700))?;
+    output_shell::write(&shell, "")?;
     let (events, _) = mpsc::channel();
     let registry = Registry::new(
         ServerSettings {
@@ -110,11 +111,7 @@ fn a_history_page_places_the_images_on_its_rows() -> Result {
         "before\r\n\x1b_Ga=T,i=6,f=32,s=1,v=1,c=2,r=2,q=2;/wAA/w==\x1b\\\r\nafter\r\n",
     )?;
     let shell = directory.join("shell");
-    fs::write(
-        &shell,
-        "#!/bin/sh\ncat output\nseq 1 30\necho done\nexec /bin/sleep 60\n",
-    )?;
-    fs::set_permissions(&shell, fs::Permissions::from_mode(0o700))?;
+    output_shell::write(&shell, "seq 1 30\necho done\n")?;
     let (events, _) = mpsc::channel();
     let registry = Registry::new(
         ServerSettings {
