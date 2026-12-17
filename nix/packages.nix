@@ -6,6 +6,18 @@
 let
   inherit (pkgs) lib callPackage;
   cargoVendorDir = craneLib.vendorCargoDeps { inherit src; };
+  patchedCrates = builtins.path {
+    path = src + "/vendor";
+    name = "muxy-patched-crates";
+  };
+  dummySrc = craneLib.mkDummySrc {
+    inherit src;
+    # Registry crates call into local patches such as xim-ctext and gpui.
+    extraDummyScript = ''
+      mv "$out/vendor" "$TMPDIR/muxy-dummy-vendor"
+      cp -R ${patchedCrates} "$out/vendor"
+    '';
+  };
   cli =
     (callPackage ./package.nix {
       inherit src;
@@ -39,17 +51,18 @@ let
   deps =
     args:
     craneLib.buildDepsOnly (
-      (cargoArgs args)
+      (removeAttrs (cargoArgs args) [ "src" ])
       // {
-        # These hooks need the real source or installed binaries, not Crane's dummy tree.
-        postPatch = "";
+        inherit dummySrc;
+        # Apply the Ghostty patch to the preserved vendored sources, but omit test-only patches.
+        postPatch = server.postPatch;
         preCheck = "";
         postInstall = "";
         desktopItems = [ ];
         doInstallCheck = false;
-        # The dummy manifests can change Cargo's lockfile resolution. Only use vendored sources.
-      cargoExtraArgs = "--offline";
-      buildPhaseCargoCommand = "cargoWithProfile build --offline ${lib.escapeShellArgs args.cargoBuildFlags}";
+          # The dummy manifests can change Cargo's lockfile resolution. Only use vendored sources.
+        cargoExtraArgs = "--offline";
+        buildPhaseCargoCommand = "cargoWithProfile build --offline ${lib.escapeShellArgs args.cargoBuildFlags}";
         cargoTestExtraArgs = lib.escapeShellArgs (args.cargoTestFlags ++ [ "--no-run" ]);
         installPhase = "prepareAndInstallCargoArtifactsDir";
       }
