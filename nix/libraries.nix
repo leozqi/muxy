@@ -25,7 +25,6 @@ in
     cargoTestFlags = flags;
     postPatch = common.postPatch + ''
       for fixture in \
-        crates/muxy-app-core/tests/integration/backup.rs \
         crates/muxy-client/src/ssh/config.rs \
         crates/muxy-core/src/process/tests.rs \
         crates/muxy-terminal/tests/integration/pty_hang_up.rs; do
