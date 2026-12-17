@@ -110,7 +110,7 @@ impl AppModel {
                     return;
                 }
                 model.disconnect_files(server);
-                if model.ready(server) && model.quitting == super::Quitting::Idle {
+                if model.ready(server) && model.quitting == Quitting::Idle {
                     model.connect_files(server, cx);
                 }
             });

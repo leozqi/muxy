@@ -142,7 +142,6 @@ pub(crate) fn register_commands(
 }
 
 pub(crate) fn sidebar(model: &AppModel, window: &Window, cx: &mut Context<AppModel>) -> AnyElement {
-    let m = model.metrics;
     model.move_drag.zones.clear(
         window.window_handle().window_id(),
         super::move_drag::Owner::Sidebar,

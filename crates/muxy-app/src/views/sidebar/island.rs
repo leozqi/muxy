@@ -131,11 +131,6 @@ fn card(model: &AppModel, margin: Pixels, width: Pixels, window: &Window) -> Opt
     let radius = m.radius_xl();
     let shadows = muxy_ui::theme::Elevation::Modal.shadow(theme.bg);
     let occlusions = model.webviews.occlusions.clone();
-    let owner = model
-        .webviews
-        .sidebar
-        .as_ref()
-        .map(|sidebar| sidebar.surface.view.entity_id());
     let surface = div()
         .size_full()
         .flex()
@@ -161,7 +156,7 @@ fn card(model: &AppModel, margin: Pixels, width: Pixels, window: &Window) -> Opt
                 canvas(
                     move |bounds, _, _| {
                         occlusions.borrow_mut().push((
-                            owner,
+                            None,
                             Cover {
                                 bounds,
                                 radius,

@@ -1,8 +1,7 @@
 use super::slider::{Commit, Slider};
-use super::{Category, PickerKind, SettingsEvent, SettingsView, Snapshot};
+use super::{Category, PickerKind, SettingsEvent, SettingsView};
 use crate::model::preferences::{AgentsPanelToggle, Change, WorktreeToggle};
-use gpui::{AnyElement, Context, InteractiveElement, IntoElement};
-use muxy_app_core::localization;
+use gpui::{AnyElement, Context};
 use muxy_app_core::settings::{
     AgentsPanelDensity, AgentsPanelGrouping, AgentsPanelIcon, CloseBehavior, InterfaceSize,
     SidebarCollapsedStyle,

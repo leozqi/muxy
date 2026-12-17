@@ -665,7 +665,7 @@ impl AppModel {
             .filter(|pane| {
                 matches!(
                     pane.content,
-                    muxy_app_core::PaneContent::Webview(_) | muxy_app_core::PaneContent::Browser(_)
+                    PaneContent::Webview(_) | PaneContent::Browser(_)
                 )
             })
             .map(|pane| pane.id)
@@ -758,6 +758,10 @@ impl AppModel {
         let mut model = Self {
             file_connections: Default::default(),
             next_file_job: 0,
+            sidebar_view: crate::views::cached::CachedView::new(
+                |model, window, cx| crate::views::sidebar::sidebar(model, window, cx),
+                cx,
+            ),
             webviews: webviews::Webviews::default(),
             app_socket: None,
             panels: muxy_ui::panel::PanelHost::default(),
