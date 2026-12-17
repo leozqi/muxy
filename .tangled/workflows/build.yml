@@ -7,9 +7,50 @@ engine: microvm
 image: nixos
 
 steps:
-  - name: Build and test Muxy CLI and server
+  - name: Check Muxy shared libraries
     command: |
-      nix build --no-write-lock-file --print-build-logs .#muxy-server
+      set -euo pipefail
+      system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      args=(--flake ".#checks.${system}.muxy-libraries" --systems "$system" --option flake-registry "")
+      if [[ ${TANGLED_PIPELINE_KIND:-} == push && ${TANGLED_REF:-} == refs/heads/main ]]; then
+        test -r "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml" || { echo 'Missing Attic publisher config' >&2; exit 1; }
+        command -v attic >/dev/null
+        args+=(--attic-cache main --attic-ignore-upstream-cache-filter --push-build-closure)
+      fi
+      exec nix develop --no-write-lock-file .#ci --command nix-fast-build "${args[@]}"
+
+  - name: Build and test Muxy CLI
+    command: |
+      set -euo pipefail
+      system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      args=(--flake ".#checks.${system}.muxy-cli" --systems "$system" --option flake-registry "")
+      if [[ ${TANGLED_PIPELINE_KIND:-} == push && ${TANGLED_REF:-} == refs/heads/main ]]; then
+        test -r "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml" || { echo 'Missing Attic publisher config' >&2; exit 1; }
+        command -v attic >/dev/null
+        args+=(--attic-cache main --attic-ignore-upstream-cache-filter --push-build-closure)
+      fi
+      exec nix develop --no-write-lock-file .#ci --command nix-fast-build "${args[@]}"
+
+  - name: Build and test Muxy server
+    command: |
+      set -euo pipefail
+      system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      args=(--flake ".#checks.${system}.muxy-server" --systems "$system" --option flake-registry "")
+      if [[ ${TANGLED_PIPELINE_KIND:-} == push && ${TANGLED_REF:-} == refs/heads/main ]]; then
+        test -r "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml" || { echo 'Missing Attic publisher config' >&2; exit 1; }
+        command -v attic >/dev/null
+        args+=(--attic-cache main --attic-ignore-upstream-cache-filter --push-build-closure)
+      fi
+      exec nix develop --no-write-lock-file .#ci --command nix-fast-build "${args[@]}"
+
   - name: Build and test Muxy Linux desktop
     command: |
-      nix build --no-write-lock-file --print-build-logs .#muxy-desktop
+      set -euo pipefail
+      system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      args=(--flake ".#checks.${system}.muxy-desktop" --systems "$system" --option flake-registry "")
+      if [[ ${TANGLED_PIPELINE_KIND:-} == push && ${TANGLED_REF:-} == refs/heads/main ]]; then
+        test -r "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml" || { echo 'Missing Attic publisher config' >&2; exit 1; }
+        command -v attic >/dev/null
+        args+=(--attic-cache main --attic-ignore-upstream-cache-filter --push-build-closure)
+      fi
+      exec nix develop --no-write-lock-file .#ci --command nix-fast-build "${args[@]}"
