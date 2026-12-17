@@ -47,7 +47,9 @@ let
         postInstall = "";
         desktopItems = [ ];
         doInstallCheck = false;
-        buildPhaseCargoCommand = "cargoWithProfile build --locked ${lib.escapeShellArgs args.cargoBuildFlags}";
+        # The dummy manifests can change Cargo's lockfile resolution. Only use vendored sources.
+      cargoExtraArgs = "--offline";
+      buildPhaseCargoCommand = "cargoWithProfile build --offline ${lib.escapeShellArgs args.cargoBuildFlags}";
         cargoTestExtraArgs = lib.escapeShellArgs (args.cargoTestFlags ++ [ "--no-run" ]);
         installPhase = "prepareAndInstallCargoArtifactsDir";
       }
