@@ -67,7 +67,7 @@ fn project_icons_wait_for_remote_creation_and_retry_after_file_reconnection(
     let root = tempfile::tempdir().expect("local project");
     std::fs::write(
         root.path().join("favicon.png"),
-        include_bytes!("../../../../../muxy-protocol/tests/fixtures/project-logo.png"),
+        include_bytes!("../../../../muxy-protocol/tests/fixtures/project-logo.png"),
     )
     .expect("local icon");
     let remote = ServerId::new();
