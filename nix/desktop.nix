@@ -30,6 +30,9 @@
       makeBinaryWrapper
       copyDesktopItems
     ];
+    preCheck = common.preCheck + ''
+      export PATH="${lib.makeBinPath [ openssh ]}:$PATH"
+    '';
     desktopItems = [
       (makeDesktopItem {
         name = "com.muxy-beta.app";

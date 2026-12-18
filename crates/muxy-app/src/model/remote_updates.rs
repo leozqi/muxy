@@ -283,6 +283,11 @@ mod tests {
     }
 
     fn shell(command: &str, home: &Path, path: &str) -> Output {
+        let mut path = std::ffi::OsString::from(path);
+        if let Some(tools) = std::env::var_os("MUXY_TEST_BUSYBOX_BIN") {
+            path.push(":");
+            path.push(tools);
+        }
         Command::new("/bin/sh")
             .arg("-c")
             .arg(command)
