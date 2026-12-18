@@ -236,15 +236,10 @@
           "panes": [
             {
               "content": {
-                "data": {
-                  "url": "https://example.com/docs"
-                },
-                "kind": "panel",
-                "owner": "example.docs",
-                "type": "webview"
+                "type": "settings"
               },
               "id": "3e4fb27624e644588d1fcf12084588f3",
-              "title": "Docs"
+              "title": "Settings"
             }
           ],
           "pinned": false,
