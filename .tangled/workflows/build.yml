@@ -17,7 +17,7 @@ steps:
         output=$(nix eval --no-write-lock-file --raw "$target.outPath")
         if nix path-info --store "$cache" --recursive "$output" >/dev/null 2>&1; then
           echo "Already cached: $output"
-          exit 0
+          exec true
         fi
       fi
       args=(--flake "$target" --systems "$system" --option flake-registry "")
@@ -38,7 +38,7 @@ steps:
         output=$(nix eval --no-write-lock-file --raw "$target.outPath")
         if nix path-info --store "$cache" --recursive "$output" >/dev/null 2>&1; then
           echo "Already cached: $output"
-          exit 0
+          exec true
         fi
       fi
       args=(--flake "$target" --systems "$system" --option flake-registry "")
@@ -59,7 +59,7 @@ steps:
         output=$(nix eval --no-write-lock-file --raw "$target.outPath")
         if nix path-info --store "$cache" --recursive "$output" >/dev/null 2>&1; then
           echo "Already cached: $output"
-          exit 0
+          exec true
         fi
       fi
       args=(--flake "$target" --systems "$system" --option flake-registry "")
@@ -80,7 +80,7 @@ steps:
         output=$(nix eval --no-write-lock-file --raw "$target.outPath")
         if nix path-info --store "$cache" --recursive "$output" >/dev/null 2>&1; then
           echo "Already cached: $output"
-          exit 0
+          exec true
         fi
       fi
       args=(--flake "$target" --systems "$system" --option flake-registry "")
