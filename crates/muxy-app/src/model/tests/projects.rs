@@ -1,6 +1,21 @@
 use super::*;
 use muxy_protocol::ErrorCode;
 
+pub(super) fn two_projects() -> (AppState, ProjectId, ProjectId, PaneId, PaneId) {
+    let mut state = AppState::bootstrap().expect("state");
+    let first = state
+        .add_project(ServerId::local(), crate::test_support::project_directory())
+        .expect("first project");
+    state.open_terminal_tab(first).expect("first tab");
+    let first_pane = state.current_project().expect("first").tabs[0].panes[0].id;
+    let second = state
+        .add_project(ServerId::local(), std::env::current_dir().expect("cwd"))
+        .expect("second project");
+    state.open_terminal_tab(second).expect("second tab");
+    let second_pane = state.current_project().expect("second").tabs[0].panes[0].id;
+    (state, first, second, first_pane, second_pane)
+}
+
 #[gpui::test]
 fn logo_picker_uses_the_target_project_directory_and_cancel_keeps_its_logo(
     cx: &mut TestAppContext,
