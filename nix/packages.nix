@@ -5,6 +5,21 @@
 }:
 let
   inherit (pkgs) lib callPackage;
+  buildSource =
+    desktopTests:
+    lib.cleanSourceWith {
+      inherit src;
+      name = "muxy-source";
+      filter =
+        path: _:
+        let
+          relative = lib.removePrefix (toString src + "/") (toString path);
+        in
+        relative != ".tangled"
+        && relative != ".github"
+        # Only the desktop check compiles these app-model tests.
+        && (desktopTests || relative != "crates/muxy-app/src/model/tests");
+    };
   cargoVendorDir = craneLib.vendorCargoDeps { inherit src; };
   patchedCrates = builtins.path {
     path = src + "/vendor";
@@ -74,6 +89,7 @@ let
       (cargoArgs args)
       // {
         inherit cargoArtifacts;
+        src = buildSource (args.pname == "muxy-desktop");
       }
     );
 in
@@ -88,6 +104,7 @@ rec {
     ])
     // {
       inherit cargoVendorDir;
+      src = buildSource false;
       cargoArtifacts = deps libraries;
       buildPhaseCargoCommand = "cargoWithProfile build --locked ${lib.escapeShellArgs libraries.cargoBuildFlags}";
       checkPhaseCargoCommand = "cargo test --locked ${lib.escapeShellArgs libraries.cargoTestFlags}";
