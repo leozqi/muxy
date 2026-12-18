@@ -37,7 +37,7 @@ in
     installPhaseCommand = ''
       mkdir -p "$out/lib"
       for archive in ${lib.escapeShellArgs archives}; do
-        path=$(find "$CARGO_TARGET_DIR" -type f -path "*/release/$archive" -print -quit)
+        path=$(find "''${CARGO_TARGET_DIR:-target}" -type f -path "*/release/$archive" -print -quit)
         test -n "$path"
         install -m644 "$path" "$out/lib/$archive"
       done
