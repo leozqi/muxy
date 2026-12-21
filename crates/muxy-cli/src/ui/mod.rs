@@ -3,7 +3,9 @@ pub(crate) mod layout;
 pub(crate) mod menu;
 mod overlay;
 pub(crate) mod panes;
+mod server_sidebar;
 mod sidebar;
+pub(crate) use server_sidebar::project_label;
 mod tabs;
 mod theme;
 
@@ -23,7 +25,7 @@ use ratatui::{
 
 use crate::selection::Selection;
 use crate::state::{Pane, State, Tab};
-use crate::worker::{Closing, Shared};
+use crate::worker::{Closing, Shared, Worker};
 use layout::{Chrome, Divider};
 
 const MESSAGE_TIME: Duration = Duration::from_secs(8);
@@ -59,7 +61,10 @@ pub(crate) enum Overlay {
 pub(crate) enum Target {
     Project(ProjectId),
     Agent(SessionId, ProjectId),
+    ServerProject(usize, ProjectId),
+    ServerAgent(usize, SessionId, ProjectId),
     SidebarList,
+    AgentList,
     SidebarEdge,
     HideSidebar,
     ShowSidebar,
@@ -85,6 +90,8 @@ pub(crate) struct Ui {
     pub sidebar_width: u16,
     pub mouse: bool,
     pub sidebar_scroll: usize,
+    pub agent_scroll: usize,
+    pub server_click: Option<Target>,
     revealed: Option<ProjectId>,
     pub chrome: Chrome,
     pub hits: Vec<(Rect, Target)>,
@@ -102,6 +109,8 @@ impl Default for Ui {
             sidebar_width: layout::SIDEBAR_WIDTH,
             mouse: true,
             sidebar_scroll: 0,
+            agent_scroll: 0,
+            server_click: None,
             revealed: None,
             chrome: Chrome::default(),
             hits: Vec::new(),
@@ -170,19 +179,30 @@ impl Ui {
     }
 }
 
-pub(crate) fn draw(frame: &mut Frame<'_>, shared: &Shared, ui: &mut Ui) {
+pub(crate) fn draw(
+    frame: &mut Frame<'_>,
+    shared: &Shared,
+    ui: &mut Ui,
+    workers: &[(String, Worker)],
+    active: usize,
+) {
     ui.hits.clear();
     let area = frame.area();
     if area.is_empty() {
         return;
     }
-    let Some(state) = &shared.state else {
-        frame.render_widget(Paragraph::new(clean(&shared.message)), area);
-        return;
-    };
     ui.chrome = Chrome::new(area, ui.sidebar());
     let chrome = ui.chrome;
-    sidebar::draw(frame, shared, state, ui, chrome.sidebar);
+    if workers.len() > 1 {
+        server_sidebar::draw(frame, workers, active, shared, ui, chrome.sidebar);
+    }
+    let Some(state) = &shared.state else {
+        frame.render_widget(Paragraph::new(clean(&shared.message)), chrome.body);
+        return;
+    };
+    if workers.len() <= 1 {
+        sidebar::draw(frame, shared, state, ui, chrome.sidebar);
+    }
     tabs::draw(frame, shared, state, ui, chrome.tabs);
     panes::draw(frame, shared, state, ui, chrome.body);
     if ui.overlay == Overlay::None {

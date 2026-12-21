@@ -165,25 +165,10 @@ impl Pointer {
             }
             Some(Target::Project(project)) if left => return worker.send(Action::Open(project)),
             Some(Target::Agent(session, project)) if left => {
-                let pane = {
-                    let shared = lock(&worker.shared);
-                    shared
-                        .state
-                        .as_ref()
-                        .and_then(|state| state.projects.get(&project))
-                        .and_then(|layout| {
-                            layout.tabs.iter().find_map(|tab| {
-                                tab.panes
-                                    .iter()
-                                    .find(|(_, pane)| pane.session == Some(session))
-                                    .map(|(id, _)| *id)
-                            })
-                        })
-                };
-                return worker.send(match pane {
-                    Some(pane) => Action::SelectPane(project, pane),
-                    None => Action::Open(project),
-                });
+                return open_agent(worker, session, project);
+            }
+            Some(target @ (Target::ServerProject(..) | Target::ServerAgent(..))) if left => {
+                ui.server_click = Some(target);
             }
             _ => {}
         }
@@ -395,6 +380,29 @@ impl Pointer {
     }
 }
 
+pub(super) fn open_agent(
+    worker: &Worker,
+    session: muxy_protocol::SessionId,
+    project: muxy_protocol::ProjectId,
+) -> Result {
+    let pane = lock(&worker.shared)
+        .state
+        .as_ref()
+        .and_then(|state| state.projects.get(&project))
+        .and_then(|layout| {
+            layout.tabs.iter().find_map(|tab| {
+                tab.panes
+                    .iter()
+                    .find(|(_, pane)| pane.session == Some(session))
+                    .map(|(id, _)| *id)
+            })
+        });
+    worker.send(match pane {
+        Some(pane) => Action::SelectPane(project, pane),
+        None => Action::Open(project),
+    })
+}
+
 fn wheel(
     up: bool,
     event: MouseEvent,
@@ -430,7 +438,15 @@ fn wheel(
             );
             Ok(())
         }
-        Some(Target::SidebarList | Target::Project(_)) => {
+        Some(Target::AgentList | Target::ServerAgent(..)) => {
+            ui.agent_scroll = if up {
+                ui.agent_scroll.saturating_sub(2)
+            } else {
+                ui.agent_scroll.saturating_add(2)
+            };
+            Ok(())
+        }
+        Some(Target::SidebarList | Target::Project(_) | Target::ServerProject(..)) => {
             ui.sidebar_scroll = if up {
                 ui.sidebar_scroll.saturating_sub(2)
             } else {

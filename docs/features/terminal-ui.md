@@ -9,6 +9,32 @@ muxy                   # this computer's server
 muxy --host devbox     # the server on another computer, over SSH
 ```
 
+## Multiple servers
+
+To switch between projects on several servers in one terminal UI, create
+`$XDG_CONFIG_HOME/muxy/cli.toml` (default `~/.config/muxy/cli.toml`). Beta and
+development builds use `muxy-beta` and `muxy-dev`, respectively, in place of
+`muxy`. If `MUXY_DIR` is set, use `$MUXY_DIR/cli.toml` instead.
+
+```toml
+[[servers]]
+name = "Laptop"
+local = true
+
+[[servers]]
+name = "Server"
+host = "muxy-server"
+```
+
+Run `muxy` and press `Ctrl-B s` to see projects grouped by server. Type to filter,
+use the arrow keys to select a project, and press Enter to open it. Unavailable
+servers are listed without blocking the others. Tabs and splits still belong to
+one project on one server.
+
+The list is used in order and includes only the entries you specify. Omit the
+local entry for remote-only use. Without a list, `muxy` opens the local server.
+An explicit `--host` and non-interactive commands ignore this file.
+
 ## Keys
 
 Every command starts with the prefix `Ctrl-B`, like tmux. Press `Ctrl-B ?` for

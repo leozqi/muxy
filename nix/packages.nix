@@ -47,7 +47,7 @@ let
       nativeBuildInputs = server.nativeBuildInputs ++ uiInputs.nativeBuildInputs;
     };
   desktop = (callPackage ./desktop.nix { common = uiCommon; }).args;
-  libraries = (callPackage ./libraries.nix { common = uiCommon; }).args;
+  libraries = (callPackage ./libraries.nix { common = server; }).args;
 
   cargoArgs =
     args:

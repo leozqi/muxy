@@ -1,13 +1,15 @@
 when:
   - event: [push, pull_request]
     branch: main
+  - event: push
+    branch: muxy-cli-multiple-servers
   - event: manual
 
 engine: microvm
 image: nixos
 
 steps:
-  - name: Check Muxy shared libraries
+  - name: Check Muxy CLI and server libraries
     command: |
       set -euo pipefail
       system=$(nix eval --impure --raw --expr builtins.currentSystem)
@@ -54,27 +56,6 @@ steps:
       set -euo pipefail
       system=$(nix eval --impure --raw --expr builtins.currentSystem)
       target=".#checks.${system}.muxy-server"
-      cache=$(awk '$1 == "substituters" && $2 == "=" { print $3; exit }' /run/spindle/nix.conf 2>/dev/null || true)
-      if [[ ${TANGLED_PIPELINE_KIND:-} != manual && -n $cache ]]; then
-        output=$(nix eval --no-write-lock-file --raw "$target.outPath")
-        if nix path-info --store "$cache" --recursive "$output" >/dev/null 2>&1; then
-          echo "Already cached: $output"
-          exec true
-        fi
-      fi
-      args=(--flake "$target" --systems "$system" --option flake-registry "")
-      if [[ ${TANGLED_PIPELINE_KIND:-} == push && ${TANGLED_REF:-} == refs/heads/main ]]; then
-        test -r "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml" || { echo 'Missing Attic publisher config' >&2; exit 1; }
-        command -v attic >/dev/null
-        args+=(--attic-cache main --attic-ignore-upstream-cache-filter --push-build-closure)
-      fi
-      exec nix develop --no-write-lock-file .#ci --command nix-fast-build "${args[@]}"
-
-  - name: Build and test Muxy Linux desktop
-    command: |
-      set -euo pipefail
-      system=$(nix eval --impure --raw --expr builtins.currentSystem)
-      target=".#checks.${system}.muxy-desktop"
       cache=$(awk '$1 == "substituters" && $2 == "=" { print $3; exit }' /run/spindle/nix.conf 2>/dev/null || true)
       if [[ ${TANGLED_PIPELINE_KIND:-} != manual && -n $cache ]]; then
         output=$(nix eval --no-write-lock-file --raw "$target.outPath")

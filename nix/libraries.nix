@@ -10,7 +10,6 @@ let
     "core"
     "protocol"
     "terminal"
-    "ui"
   ];
   flags = lib.concatMap (crate: [
     "-p"

@@ -19,15 +19,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, shared: &Shared, state: &State, ui: &m
     if area.width < 2 || area.height == 0 {
         return;
     }
-    let edge = Rect::new(area.right() - 1, area.y, 1, area.height);
-    for y in edge.y..edge.bottom() {
-        frame.render_widget(
-            Paragraph::new("│").style(theme::line()),
-            Rect::new(edge.x, y, 1, 1),
-        );
-    }
-    ui.hits.push((edge, Target::SidebarEdge));
-    let inner = Rect::new(area.x, area.y, area.width - 1, area.height);
+    let inner = draw_edge(frame, ui, area);
     let footer_rows = u16::from(inner.height >= 3);
     let footer = Rect::new(
         inner.x,
@@ -226,7 +218,19 @@ fn reveal(ui: &mut Ui, rows: &[Row<'_>], project: ProjectId, height: usize) {
     }
 }
 
-fn scrollbar(frame: &mut Frame<'_>, list: Rect, offset: usize, total: usize) {
+pub(super) fn draw_edge(frame: &mut Frame<'_>, ui: &mut Ui, area: Rect) -> Rect {
+    let edge = Rect::new(area.right() - 1, area.y, 1, area.height);
+    for y in edge.y..edge.bottom() {
+        frame.render_widget(
+            Paragraph::new("│").style(theme::line()),
+            Rect::new(edge.x, y, 1, 1),
+        );
+    }
+    ui.hits.push((edge, Target::SidebarEdge));
+    Rect::new(area.x, area.y, area.width - 1, area.height)
+}
+
+pub(super) fn scrollbar(frame: &mut Frame<'_>, list: Rect, offset: usize, total: usize) {
     let height = usize::from(list.height);
     if total <= height || list.width == 0 {
         return;
@@ -244,7 +248,7 @@ fn scrollbar(frame: &mut Frame<'_>, list: Rect, offset: usize, total: usize) {
     }
 }
 
-fn agents(shared: &Shared) -> Vec<(AgentActivity, ActivityIndicator)> {
+pub(super) fn agents(shared: &Shared) -> Vec<(AgentActivity, ActivityIndicator)> {
     let mut agents: Vec<_> = shared
         .activity
         .agents
@@ -364,7 +368,7 @@ fn agent_list(
     }
 }
 
-fn footer_row(frame: &mut Frame<'_>, shared: &Shared, ui: &mut Ui, area: Rect) {
+pub(super) fn footer_row(frame: &mut Frame<'_>, shared: &Shared, ui: &mut Ui, area: Rect) {
     let online = shared
         .client
         .as_ref()
